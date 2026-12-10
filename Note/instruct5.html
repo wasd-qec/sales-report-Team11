@@ -1,0 +1,3064 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lab-05 · Threads communication and synchronization</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
+    <style>
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 4.5rem;
+        }
+
+        body {
+            padding-top: 4rem;
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 4.5rem;
+            max-height: calc(100vh - 5rem);
+            overflow-y: auto;
+        }
+
+        .sidebar .nav-link {
+            padding: .35rem .75rem;
+            border-left: 3px solid transparent;
+            font-size: .9rem;
+        }
+
+        .sidebar .nav-link.active {
+            border-left-color: var(--bs-primary);
+            font-weight: 600;
+        }
+
+        .task {
+            scroll-margin-top: 4.5rem;
+        }
+
+        .task-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .5rem .75rem;
+        }
+
+        .task-number {
+            width: 2.6rem;
+            height: 2.6rem;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        pre {
+            position: relative;
+            margin: 0;
+            border-radius: .5rem;
+            overflow: hidden;
+        }
+
+        pre code.hljs {
+            padding: 1rem 1.1rem;
+            font-size: .84rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: .4rem;
+            right: .4rem;
+            opacity: 0;
+            transition: opacity .2s;
+            font-size: .7rem;
+            padding: .15rem .45rem;
+        }
+
+        pre:hover .copy-btn {
+            opacity: 1;
+        }
+
+        .hint-btn {
+            text-decoration: none;
+        }
+
+        .check-list .form-check {
+            padding: .35rem 0 .35rem 1.8rem;
+            border-bottom: 1px dashed var(--bs-border-color);
+        }
+
+        .check-list .form-check:last-child {
+            border-bottom: 0;
+        }
+
+        .check-list input:checked+label {
+            text-decoration: line-through;
+            opacity: .6;
+        }
+
+        .progress {
+            height: .5rem;
+        }
+
+        .step-list li {
+            margin-bottom: .4rem;
+        }
+
+        .file-cap {
+            font-size: .8rem;
+            margin: .75rem 0 .25rem;
+        }
+
+        pre.mermaid {
+            background: transparent;
+            text-align: center;
+            overflow: visible;
+        }
+
+        pre.mermaid svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        svg.fig {
+            width: 100%;
+            height: auto;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .f-box2 {
+            fill: var(--bs-secondary-bg);
+            stroke: var(--bs-border-color);
+            stroke-width: 1.5;
+        }
+
+        .f-pri {
+            fill: rgba(13, 110, 253, .18);
+            stroke: var(--bs-primary);
+            stroke-width: 1.5;
+        }
+
+        .f-suc {
+            fill: rgba(25, 135, 84, .18);
+            stroke: var(--bs-success);
+            stroke-width: 1.5;
+        }
+
+        .f-warn {
+            fill: rgba(255, 193, 7, .18);
+            stroke: var(--bs-warning);
+            stroke-width: 1.5;
+        }
+
+        .f-dan {
+            fill: rgba(220, 53, 69, .18);
+            stroke: var(--bs-danger);
+            stroke-width: 1.5;
+        }
+
+        .f-txt-s {
+            fill: var(--bs-body-color);
+            font-size: 11px;
+        }
+
+        .f-txt-b {
+            fill: var(--bs-body-color);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .f-mut {
+            fill: var(--bs-secondary-color);
+            font-size: 11px;
+        }
+
+        .f-line {
+            stroke: var(--bs-body-color);
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .f-line-s {
+            stroke: var(--bs-success);
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .f-line-d {
+            stroke: var(--bs-danger);
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .f-dash {
+            stroke-dasharray: 5 4;
+        }
+
+        @media print {
+
+            .sidebar,
+            .navbar,
+            .copy-btn,
+            .btn-theme {
+                display: none !important;
+            }
+
+            body {
+                padding-top: 0;
+            }
+
+            .collapse {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+                orient="auto-start-reverse">
+                <path d="M0 0L10 5 0 10z" style="fill:var(--bs-body-color)" />
+            </marker>
+            <marker id="arr-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+                orient="auto-start-reverse">
+                <path d="M0 0L10 5 0 10z" style="fill:var(--bs-success)" />
+            </marker>
+            <marker id="arr-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+                orient="auto-start-reverse">
+                <path d="M0 0L10 5 0 10z" style="fill:var(--bs-danger)" />
+            </marker>
+        </defs>
+    </svg>
+
+    <nav class="navbar navbar-expand-lg fixed-top border-bottom bg-body-tertiary">
+        <div class="container-xl">
+            <a class="navbar-brand fw-semibold" href="#top"><i class="bi bi-flask text-success"></i> Lab-05 · Threads
+                communication and synchronization</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav"
+                aria-controls="topNav" aria-expanded="false" aria-label="Toggle navigation"><span
+                    class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="topNav">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                    <li class="nav-item"><a class="nav-link" href="Chapter-05.html"><i class="bi bi-easel"></i> Chapter
+                            slides</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#setup">Setup</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#rubric">Rubric</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#submission">Submission</a></li>
+                    <li class="nav-item"><button class="btn btn-sm btn-outline-secondary btn-theme" id="btnTheme"
+                            title="Toggle light/dark"><i class="bi bi-circle-half"></i></button></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+
+    <div class="container-xl" id="top">
+        <div class="row g-4">
+
+            <aside class="col-lg-3 d-none d-lg-block">
+                <div class="sidebar">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">Your
+                                progress</span><span id="progressText">0 / 0</span></div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" id="progressBar" style="width:0%"></div>
+                        </div>
+                        <button class="btn btn-link btn-sm p-0 mt-1 text-secondary" id="resetProgress">Reset
+                            checklist</button>
+                    </div>
+                    <nav class="nav flex-column" id="sideNav">
+                        <a class="nav-link" href="#setup">0 · Setup</a>
+                        <a class="nav-link" href="#task1">1 · See the lost update</a>
+                        <a class="nav-link" href="#task2">2 · Fix it with synchronized</a>
+                        <a class="nav-link" href="#task3">3 · Fix it with atomics</a>
+                        <a class="nav-link" href="#task4">4 · Shared engine, latch, semaphore</a>
+                        <a class="nav-link" href="#task5">5 · Deadlock and thread dump</a>
+                        <a class="nav-link" href="#challenge">★ Challenge · Your own blocking queue</a>
+                        <a class="nav-link" href="#rubric">Grading rubric</a>
+                        <a class="nav-link" href="#submission">Submission</a>
+                    </nav>
+                </div>
+            </aside>
+
+            <main class="col-lg-9">
+
+                <header class="mb-4">
+                    <p class="text-uppercase small text-secondary mb-1" style="letter-spacing:.12em">Software
+                        Engineering Concepts · Chapter 05</p>
+                    <h1 class="fw-bold">Lab-05: Threads communication and synchronization</h1>
+                    <p class="lead">In Lab-04 every task of the Angkor Mart report engine had its own result. In this
+                        lab the threads <strong>share</strong> data. You first see, with numbers, that shared totals
+                        lose updates. Then you fix them with <code>synchronized</code>, with atomic variables and with
+                        <code>ConcurrentHashMap.merge</code>. You build <code>SharedTotalsReportEngine</code>, where all
+                        file tasks write into one thread-safe total per branch, a <code>CountDownLatch</code> waits for
+                        the tasks and a <code>Semaphore</code> limits open files, and you prove with a stress test that
+                        it always equals the sequential report. Finally you cause a deadlock, read it in a thread dump
+                        and fix it.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge text-bg-primary">synchronized · atomics · latch · semaphore</span>
+                        <span class="badge text-bg-secondary">JDK 25 · Maven 3.9 · JUnit 6.1.3</span>
+                        <span class="badge text-bg-secondary">one 3-hour lab session + about 3 hours of homework ·
+                            pairs</span>
+                        <span class="badge text-bg-success">5 tasks + 1 challenge</span>
+                    </div>
+                </header>
+
+                <div class="alert alert-info d-flex gap-2">
+                    <i class="bi bi-info-circle-fill fs-5"></i>
+                    <div><strong>How to work through this lab.</strong> Work in pairs. Do the tasks in order: each one
+                        uses the previous one. Read the <em>Goal</em>, follow the <em>Steps</em>, compare with the
+                        <em>Expected output</em>, and tick the <em>Acceptance checklist</em> (it is saved in your
+                        browser). Keep the <a href="Chapter-05.html">chapter slides</a> open: every task points to the
+                        slides it uses. Open a hint only when you are stuck for more than 10 minutes. Both partners
+                        commit under their own name; the Git history shows who did what. Plan: Setup and Tasks 1 to 3 in
+                        the lab session, Tasks 4 and 5 at home.</div>
+                </div>
+
+                <!-- ===================== SETUP ===================== -->
+                <section class="task card mb-4" id="setup">
+                    <div class="card-header task-header">
+                        <span class="task-number text-bg-secondary">0</span>
+                        <h2 class="h4 mb-0">Setup</h2>
+                        <span class="badge text-bg-light ms-auto">20 min</span>
+                    </div>
+                    <div class="card-body">
+                        <ol class="step-list">
+                            <li><strong>Tools.</strong> Check the tools. <code>jcmd</code> comes with the JDK; you need
+                                it in Task 5. Write down your CPU model and the number of cores: every timing table in
+                                this lab starts with this line.
+                                <pre><code class="language-bash">java -version     # openjdk version "25.0.x"
+mvn -v            # Apache Maven 3.9.x
+jcmd -h           # prints the jcmd help: it is installed
+
+# your hardware, for the timing tables
+# Windows (PowerShell):
+Get-CimInstance Win32_Processor | Select Name, NumberOfCores, NumberOfLogicalProcessors
+# Linux: lscpu      macOS: sysctl -n machdep.cpu.brand_string hw.ncpu
+
+cd sales-report
+git switch -c lab-05</code></pre>
+                            </li>
+                            <li><strong>Case-study brief.</strong> Everything you need to know about the product for
+                                this lab.
+                                <div class="card mt-2 mb-1" id="case-brief">
+                                    <div class="card-header fw-semibold"><i class="bi bi-journal-text"></i> Case-study
+                                        brief: Angkor Mart monthly sales report</div>
+                                    <div class="card-body small">
+                                        <dl class="row mb-0">
+                                            <dt class="col-sm-3 col-lg-2">Company</dt>
+                                            <dd class="col-sm-9 col-lg-10">Angkor Mart, a retail chain with three
+                                                branches: <code>PNH</code> (Phnom Penh), <code>REP</code> (Siem Reap),
+                                                <code>BTB</code> (Battambang). Each branch's point-of-sale system
+                                                exports one CSV file per day; head office needs a monthly sales report
+                                                per branch and for the chain.</dd>
+                                            <dt class="col-sm-3 col-lg-2">Data files</dt>
+                                            <dd class="col-sm-9 col-lg-10">
+                                                <code>data/&lt;yyyy-MM&gt;/&lt;BRANCH&gt;-&lt;yyyy-MM-dd&gt;.csv</code>,
+                                                UTF-8, comma separated, header
+                                                <code>branch,date,receipt_no,sku,product_name,category,quantity,unit_price,discount,payment_method</code>.
+                                                Example:
+                                                <code>PNH,2026-09-01,PNH-000123,SKU-1001,Jasmine Rice 5kg,Grocery,2,6.50,0.00,KHQR</code>.
+                                            </dd>
+                                            <dt class="col-sm-3 col-lg-2">Values</dt>
+                                            <dd class="col-sm-9 col-lg-10">Categories <code>Grocery</code>,
+                                                <code>Beverages</code>, <code>Household</code>,
+                                                <code>Personal Care</code>, <code>Electronics</code>,
+                                                <code>Stationery</code>. Payment <code>CASH</code>, <code>CARD</code>,
+                                                <code>KHQR</code> (Cambodia's national QR payment). Currency USD. Line
+                                                revenue = <code>quantity × unit_price − discount</code> as
+                                                <code>BigDecimal</code>, scale 2, <code>RoundingMode.HALF_UP</code>.
+                                                Receipts are counted as distinct <code>receipt_no</code>.</dd>
+                                            <dt class="col-sm-3 col-lg-2">Report</dt>
+                                            <dd class="col-sm-9 col-lg-10">Per branch and for the chain: total revenue,
+                                                total discounts, number of receipts, revenue by category, top 10
+                                                products, revenue by payment method, and anomalies (invalid rows, and
+                                                days more than 3 standard deviations from the branch's daily mean).</dd>
+                                            <dt class="col-sm-3 col-lg-2">Java names</dt>
+                                            <dd class="col-sm-9 col-lg-10">Maven <code>edu.itc:sales-report</code>, Java
+                                                25, root package <code>edu.itc.salesreport</code> with
+                                                <code>model</code>, <code>ingest</code>, <code>engine</code>. Records
+                                                <code>SaleTransaction</code> (with <code>revenue()</code>),
+                                                <code>ProductTotal</code>, <code>BranchSummary</code>,
+                                                <code>MonthlyReport</code>; <code>enum PaymentMethod</code>;
+                                                <code>ReportEngine</code>
+                                                (<code>MonthlyReport generate(YearMonth month, Path dataDir)</code>)
+                                                with <code>SequentialReportEngine</code> and
+                                                <code>PoolReportEngine</code> from Lab-04;
+                                                <code>SalesDataGenerator.generate(YearMonth month, int rowsPerDay, long seed, Path dataDir)</code>.
+                                            </dd>
+                                            <dt class="col-sm-3 col-lg-2">Data sizes</dt>
+                                            <dd class="col-sm-9 col-lg-10">September 2026 (30 days, 90 files), seed 42:
+                                                <strong>50</strong> rows per file (4,500 rows) to see races,
+                                                <strong>300</strong> rows per file in the engine test,
+                                                <strong>2,000</strong> rows per file (180,000 rows) for timings. The
+                                                programs generate the data themselves into
+                                                <code>data/rows-&lt;n&gt;/</code>.</dd>
+                                            <dt class="col-sm-3 col-lg-2">The oracle</dt>
+                                            <dd class="col-sm-9 col-lg-10">"Correct" always means "equal to the
+                                                single-threaded result". For 50 rows per file the chain has 4,500 valid
+                                                rows and revenue <code>47043.42</code>.</dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </li>
+                            <li><strong>Inputs from earlier labs.</strong> If an input is missing or broken, use the
+                                fallback and continue; do not stop to repair the earlier lab.
+                                <div class="table-responsive mt-2">
+                                    <table class="table table-sm table-bordered small align-middle">
+                                        <thead class="table-active">
+                                            <tr>
+                                                <th>Input</th>
+                                                <th>From</th>
+                                                <th>What Lab-05 uses</th>
+                                                <th>Fallback if missing</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>Maven project <code>sales-report</code> with the starter kit</td>
+                                                <td>Lab-04</td>
+                                                <td>model records, <code>CsvTransactionParser</code>,
+                                                    <code>SalesDataGenerator</code>,
+                                                    <code>SequentialReportEngine</code>, <code>ReportEngine</code></td>
+                                                <td>Copy the fallback kit below into an empty project.</td>
+                                            </tr>
+                                            <tr>
+                                                <td><code>BranchAccumulator</code> (per-branch totals, not thread-safe)
+                                                </td>
+                                                <td>Lab-04 kit</td>
+                                                <td>Wrapped by <code>SharedBranchTotals</code> in Task 4</td>
+                                                <td>Copy it from the fallback kit (it does not clash with other Lab-04
+                                                    classes).</td>
+                                            </tr>
+                                            <tr>
+                                                <td><code>PoolReportEngine</code></td>
+                                                <td>Lab-04 output</td>
+                                                <td>The "no sharing" engine you compare with in Task 4</td>
+                                                <td>Copy it from the fallback kit.</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Timing method (1 warm-up, 5 runs, median)</td>
+                                                <td>Lab-04</td>
+                                                <td>The timing tables of Tasks 3 and 4</td>
+                                                <td><code>TotalsTiming</code> and <code>EngineTiming</code> are given in
+                                                    full in this lab.</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Team repository and roles</td>
+                                                <td>Lab-01</td>
+                                                <td>Who leads which task</td>
+                                                <td>Agree now and fill the table in step 6.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="alert alert-warning small mb-0"><i class="bi bi-exclamation-triangle"></i>
+                                    <strong>New in Lab-05, copy it even if your Lab-04 is complete:</strong>
+                                    <code>MonthFiles</code> (lists and reads the month's files) and
+                                    <code>ReportAssembler</code> (turns branch totals into a
+                                    <code>MonthlyReport</code>). Both are in the kit below.</div>
+                            </li>
+                            <li id="fallback"><strong>Fallback kit and Lab-05 support classes.</strong> <a
+                                    class="hint-btn" data-bs-toggle="collapse" href="#fallbackCode" role="button"><i
+                                        class="bi bi-code-square"></i> Show the kit</a>
+                                <div class="collapse" id="fallbackCode">
+                                    <p class="file-cap"><code>pom.xml</code></p>
+                                    <pre><code class="language-xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;groupId&gt;edu.itc&lt;/groupId&gt;
+  &lt;artifactId&gt;sales-report&lt;/artifactId&gt;
+  &lt;version&gt;0.5.0-SNAPSHOT&lt;/version&gt;
+
+  &lt;properties&gt;
+    &lt;maven.compiler.release&gt;25&lt;/maven.compiler.release&gt;
+    &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+  &lt;/properties&gt;
+
+  &lt;dependencyManagement&gt;
+    &lt;dependencies&gt;
+      &lt;dependency&gt;
+        &lt;groupId&gt;org.junit&lt;/groupId&gt;
+        &lt;artifactId&gt;junit-bom&lt;/artifactId&gt;
+        &lt;version&gt;6.1.3&lt;/version&gt;
+        &lt;type&gt;pom&lt;/type&gt;
+        &lt;scope&gt;import&lt;/scope&gt;
+      &lt;/dependency&gt;
+    &lt;/dependencies&gt;
+  &lt;/dependencyManagement&gt;
+
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.junit.jupiter&lt;/groupId&gt;
+      &lt;artifactId&gt;junit-jupiter&lt;/artifactId&gt;
+      &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+
+  &lt;build&gt;
+    &lt;plugins&gt;
+      &lt;plugin&gt;
+        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+        &lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+        &lt;version&gt;3.15.0&lt;/version&gt;
+      &lt;/plugin&gt;
+      &lt;plugin&gt;
+        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+        &lt;artifactId&gt;maven-surefire-plugin&lt;/artifactId&gt;
+        &lt;version&gt;3.5.6&lt;/version&gt;
+      &lt;/plugin&gt;
+    &lt;/plugins&gt;
+  &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/model/PaymentMethod.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.model;
+
+public enum PaymentMethod { CASH, CARD, KHQR }</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/model/SaleTransaction.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.model;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+
+public record SaleTransaction(String branch, LocalDate date, String receiptNo,
+        String sku, String productName, String category, int quantity,
+        BigDecimal unitPrice, BigDecimal discount,
+        PaymentMethod paymentMethod) {
+
+    /** quantity x unit_price - discount, scale 2, HALF_UP. */
+    public BigDecimal revenue() {
+        return unitPrice.multiply(BigDecimal.valueOf(quantity))
+                .subtract(discount)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/model/ProductTotal.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.model;
+
+import java.math.BigDecimal;
+
+public record ProductTotal(String sku, String productName,
+        BigDecimal revenue, long quantity) {}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/model/BranchSummary.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.model;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+public record BranchSummary(String branch, BigDecimal revenue,
+        BigDecimal discounts, long receipts,
+        Map&lt;String, BigDecimal&gt; revenueByCategory,
+        List&lt;ProductTotal&gt; topProducts,
+        Map&lt;PaymentMethod, BigDecimal&gt; revenueByPayment) {}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/model/MonthlyReport.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.model;
+
+import java.time.YearMonth;
+import java.util.List;
+
+public record MonthlyReport(YearMonth month, List&lt;BranchSummary&gt; branches,
+        BranchSummary chain, List&lt;String&gt; anomalies) {}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/ingest/InvalidRowException.java</code>
+                                    </p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.ingest;
+
+public class InvalidRowException extends Exception {
+    public InvalidRowException(String message) { super(message); }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/ingest/TransactionParser.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.ingest;
+
+import edu.itc.salesreport.model.SaleTransaction;
+
+public interface TransactionParser {
+    SaleTransaction parse(String line) throws InvalidRowException;
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/ingest/CsvTransactionParser.java</code>
+                                    </p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.ingest;
+
+import edu.itc.salesreport.model.PaymentMethod;
+import edu.itc.salesreport.model.SaleTransaction;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/** Stateless, therefore safe to share between threads. */
+public final class CsvTransactionParser implements TransactionParser {
+    @Override
+    public SaleTransaction parse(String line) throws InvalidRowException {
+        String[] f = line.split(",", -1);
+        if (f.length != 10) {
+            throw new InvalidRowException("expected 10 fields: " + line);
+        }
+        try {
+            var t = new SaleTransaction(f[0], LocalDate.parse(f[1]), f[2],
+                    f[3], f[4], f[5], Integer.parseInt(f[6]),
+                    new BigDecimal(f[7]), new BigDecimal(f[8]),
+                    PaymentMethod.valueOf(f[9]));
+            if (t.quantity() &lt;= 0 || t.unitPrice().signum() &lt; 0
+                    || t.discount().signum() &lt; 0) {
+                throw new InvalidRowException("bad amounts: " + line);
+            }
+            return t;
+        } catch (RuntimeException e) {
+            throw new InvalidRowException(e.getMessage() + ": " + line);
+        }
+    }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/ingest/SalesDataGenerator.java</code>
+                                    </p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.ingest;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** Seeded: the same (month, rowsPerDay, seed) always gives the same files. */
+public final class SalesDataGenerator {
+    static final String HEADER = "branch,date,receipt_no,sku,product_name,"
+            + "category,quantity,unit_price,discount,payment_method";
+    static final List&lt;String&gt; BRANCHES = List.of("PNH", "REP", "BTB");
+    // sku, name, category, unit price in cents
+    static final String[][] CATALOG = {
+        {"SKU-1001", "Jasmine Rice 5kg", "Grocery", "650"},
+        {"SKU-1002", "Fish Sauce 700ml", "Grocery", "185"},
+        {"SKU-1003", "Palm Sugar 1kg", "Grocery", "240"},
+        {"SKU-1004", "Instant Noodles x30", "Grocery", "520"},
+        {"SKU-2001", "Angkor Beer 6-pack", "Beverages", "480"},
+        {"SKU-2002", "Drinking Water 1.5l", "Beverages", "55"},
+        {"SKU-2003", "Iced Coffee Can", "Beverages", "95"},
+        {"SKU-2004", "Coconut Juice 1l", "Beverages", "150"},
+        {"SKU-3001", "Laundry Powder 3kg", "Household", "790"},
+        {"SKU-3002", "Dish Soap 750ml", "Household", "210"},
+        {"SKU-3003", "Mosquito Coil x10", "Household", "125"},
+        {"SKU-4001", "Shampoo 400ml", "Personal Care", "450"},
+        {"SKU-4002", "Toothpaste 150g", "Personal Care", "175"},
+        {"SKU-4003", "Sunscreen SPF50", "Personal Care", "1290"},
+        {"SKU-5001", "USB-C Cable 1m", "Electronics", "390"},
+        {"SKU-5002", "Power Bank 10000mAh", "Electronics", "1990"},
+        {"SKU-5003", "LED Bulb 9W", "Electronics", "260"},
+        {"SKU-6001", "Notebook A5", "Stationery", "120"},
+        {"SKU-6002", "Ballpoint Pen x10", "Stationery", "200"},
+        {"SKU-6003", "Stapler", "Stationery", "340"},
+    };
+    static final String[] PAY = {"CASH", "CASH", "CARD", "KHQR", "KHQR"};
+
+    public List&lt;Path&gt; generate(YearMonth month, int rowsPerDay, long seed,
+                               Path dataDir) {
+        Path dir = dataDir.resolve(month.toString());
+        List&lt;Path&gt; written = new ArrayList&lt;&gt;();
+        try {
+            Files.createDirectories(dir);
+            for (int b = 0; b &lt; BRANCHES.size(); b++) {
+                String branch = BRANCHES.get(b);
+                var rnd = new Random(seed * 31 + b);
+                int receipt = 0;
+                for (int d = 1; d &lt;= month.lengthOfMonth(); d++) {
+                    LocalDate date = month.atDay(d);
+                    Path file = dir.resolve(branch + "-" + date + ".csv");
+                    var lines = new ArrayList&lt;String&gt;(rowsPerDay + 1);
+                    lines.add(HEADER);
+                    int left = 0;
+                    String receiptNo = null, pay = null;
+                    for (int r = 0; r &lt; rowsPerDay; r++) {
+                        if (left == 0) {
+                            left = 1 + rnd.nextInt(5);
+                            receiptNo = String.format("%s-%06d",
+                                    branch, ++receipt);
+                            pay = PAY[rnd.nextInt(PAY.length)];
+                        }
+                        left--;
+                        lines.add(row(rnd, branch, date, receiptNo, pay));
+                    }
+                    Files.write(file, lines, StandardCharsets.UTF_8);
+                    written.add(file);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return written;
+    }
+
+    private static String row(Random rnd, String branch, LocalDate date,
+                              String receiptNo, String pay) {
+        if (rnd.nextInt(10_000) == 0) {
+            // roughly one invalid row in 10,000: too few fields
+            return branch + "," + date + "," + receiptNo + ",SKU-0000";
+        }
+        String[] p = CATALOG[rnd.nextInt(CATALOG.length)];
+        int qty = 1 + rnd.nextInt(4);
+        long cents = Long.parseLong(p[3]);
+        long disc = rnd.nextInt(10) == 0 ? cents * qty / 10 : 0;
+        return String.join(",", branch, date.toString(), receiptNo, p[0],
+                p[1], p[2], String.valueOf(qty), money(cents), money(disc),
+                pay);
+    }
+
+    private static String money(long cents) {
+        return String.format("%d.%02d", cents / 100, cents % 100);
+    }
+
+    public static void main(String[] args) {
+        var month = YearMonth.parse(args.length &gt; 0 ? args[0] : "2026-09");
+        int rows = args.length &gt; 1 ? Integer.parseInt(args[1]) : 2_000;
+        var files = new SalesDataGenerator()
+                .generate(month, rows, 42L, Path.of("data"));
+        System.out.println("wrote " + files.size() + " files, "
+                + (long) files.size() * rows + " rows");
+    }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/engine/ReportEngine.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.MonthlyReport;
+import java.nio.file.Path;
+import java.time.YearMonth;
+
+public interface ReportEngine {
+    MonthlyReport generate(YearMonth month, Path dataDir);
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/engine/BranchAccumulator.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.BranchSummary;
+import edu.itc.salesreport.model.PaymentMethod;
+import edu.itc.salesreport.model.ProductTotal;
+import edu.itc.salesreport.model.SaleTransaction;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/** Mutable and NOT thread-safe: confine one instance to one thread. */
+public final class BranchAccumulator {
+    private BigDecimal revenue = BigDecimal.ZERO;
+    private BigDecimal discounts = BigDecimal.ZERO;
+    private final Set&lt;String&gt; receipts = new HashSet&lt;&gt;();
+    private final Map&lt;String, BigDecimal&gt; byCategory = new TreeMap&lt;&gt;();
+    private final Map&lt;String, ProductTotal&gt; byProduct = new HashMap&lt;&gt;();
+    private final Map&lt;PaymentMethod, BigDecimal&gt; byPayment =
+            new EnumMap&lt;&gt;(PaymentMethod.class);
+    private final Map&lt;LocalDate, BigDecimal&gt; byDay = new TreeMap&lt;&gt;();
+
+    public void add(SaleTransaction t) {
+        BigDecimal r = t.revenue();
+        revenue = revenue.add(r);
+        discounts = discounts.add(t.discount());
+        receipts.add(t.receiptNo());
+        byCategory.merge(t.category(), r, BigDecimal::add);
+        byPayment.merge(t.paymentMethod(), r, BigDecimal::add);
+        byDay.merge(t.date(), r, BigDecimal::add);
+        byProduct.merge(t.sku(),
+                new ProductTotal(t.sku(), t.productName(), r, t.quantity()),
+                BranchAccumulator::sum);
+    }
+
+    public BranchAccumulator merge(BranchAccumulator o) {
+        revenue = revenue.add(o.revenue);
+        discounts = discounts.add(o.discounts);
+        receipts.addAll(o.receipts);
+        o.byCategory.forEach((k, v) -&gt; byCategory.merge(k, v, BigDecimal::add));
+        o.byPayment.forEach((k, v) -&gt; byPayment.merge(k, v, BigDecimal::add));
+        o.byDay.forEach((k, v) -&gt; byDay.merge(k, v, BigDecimal::add));
+        o.byProduct.forEach((k, v) -&gt;
+                byProduct.merge(k, v, BranchAccumulator::sum));
+        return this;
+    }
+
+    private static ProductTotal sum(ProductTotal a, ProductTotal b) {
+        return new ProductTotal(a.sku(), a.productName(),
+                a.revenue().add(b.revenue()), a.quantity() + b.quantity());
+    }
+
+    public Map&lt;LocalDate, BigDecimal&gt; dailyRevenue() {
+        return Map.copyOf(byDay);
+    }
+
+    public BranchSummary toSummary(String branch) {
+        List&lt;ProductTotal&gt; top = byProduct.values().stream()
+                .sorted(Comparator.comparing(ProductTotal::revenue)
+                        .reversed()
+                        .thenComparing(ProductTotal::sku))
+                .limit(10)
+                .toList();
+        return new BranchSummary(branch, revenue, discounts, receipts.size(),
+                Map.copyOf(byCategory), top, Map.copyOf(byPayment));
+    }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/engine/SequentialReportEngine.java</code>
+                                    </p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.ingest.CsvTransactionParser;
+import edu.itc.salesreport.ingest.InvalidRowException;
+import edu.itc.salesreport.ingest.TransactionParser;
+import edu.itc.salesreport.model.BranchSummary;
+import edu.itc.salesreport.model.MonthlyReport;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+
+/** Single-threaded baseline: every concurrent engine must match it. */
+public final class SequentialReportEngine implements ReportEngine {
+    private final TransactionParser parser = new CsvTransactionParser();
+
+    @Override
+    public MonthlyReport generate(YearMonth month, Path dataDir) {
+        var branches = new TreeMap&lt;String, BranchAccumulator&gt;();
+        var anomalies = new ArrayList&lt;String&gt;();
+        for (Path file : files(month, dataDir)) {
+            String name = file.getFileName().toString();
+            String branch = name.substring(0, name.indexOf('-'));
+            var acc = branches.computeIfAbsent(branch,
+                    b -&gt; new BranchAccumulator());
+            List&lt;String&gt; lines = readLines(file);
+            for (int i = 1; i &lt; lines.size(); i++) {
+                try {
+                    acc.add(parser.parse(lines.get(i)));
+                } catch (InvalidRowException e) {
+                    anomalies.add("invalid row " + name + ":" + (i + 1));
+                }
+            }
+        }
+        var chain = new BranchAccumulator();
+        var summaries = new ArrayList&lt;BranchSummary&gt;();
+        branches.forEach((b, acc) -&gt; {
+            summaries.add(acc.toSummary(b));
+            anomalies.addAll(dayAnomalies(b, acc.dailyRevenue()));
+            chain.merge(acc);
+        });
+        return new MonthlyReport(month, List.copyOf(summaries),
+                chain.toSummary("CHAIN"), List.copyOf(anomalies));
+    }
+
+    static List&lt;Path&gt; files(YearMonth month, Path dataDir) {
+        try (Stream&lt;Path&gt; s = Files.list(dataDir.resolve(month.toString()))) {
+            return s.filter(p -&gt; p.toString().endsWith(".csv"))
+                    .sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static List&lt;String&gt; readLines(Path file) {
+        try {
+            return Files.readAllLines(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Days whose revenue is more than 3 standard deviations from the mean. */
+    static List&lt;String&gt; dayAnomalies(String branch,
+                                     Map&lt;LocalDate, BigDecimal&gt; days) {
+        double[] v = days.values().stream()
+                .mapToDouble(BigDecimal::doubleValue).toArray();
+        double mean = java.util.Arrays.stream(v).average().orElse(0);
+        double sd = Math.sqrt(java.util.Arrays.stream(v)
+                .map(x -&gt; (x - mean) * (x - mean)).average().orElse(0));
+        return new TreeMap&lt;&gt;(days).entrySet().stream()
+                .filter(e -&gt; sd &gt; 0 &amp;&amp; Math.abs(
+                        e.getValue().doubleValue() - mean) &gt; 3 * sd)
+                .map(e -&gt; branch + " " + e.getKey() + " revenue "
+                        + e.getValue() + " deviates &gt; 3 sd")
+                .toList();
+    }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/engine/PoolReportEngine.java</code></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.ingest.CsvTransactionParser;
+import edu.itc.salesreport.ingest.InvalidRowException;
+import edu.itc.salesreport.ingest.TransactionParser;
+import edu.itc.salesreport.model.MonthlyReport;
+import java.nio.file.Path;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+/**
+ * Lab-04 output: one task per file. Each task fills its OWN accumulator
+ * (nothing is shared), the results are merged after all futures complete.
+ */
+public final class PoolReportEngine implements ReportEngine {
+    private final TransactionParser parser = new CsvTransactionParser();
+    private final int threads;
+
+    public PoolReportEngine(int threads) {
+        this.threads = threads;
+    }
+
+    /** The partial result of one file. */
+    record FileResult(String branch, BranchAccumulator totals,
+                      List&lt;String&gt; invalidRows) {}
+
+    @Override
+    public MonthlyReport generate(YearMonth month, Path dataDir) {
+        List&lt;Path&gt; files = MonthFiles.files(month, dataDir);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List&lt;Future&lt;FileResult&gt;&gt; futures = new ArrayList&lt;&gt;();
+            for (Path file : files) {
+                futures.add(pool.submit(() -&gt; readFile(file)));
+            }
+            var branches = new TreeMap&lt;String, BranchAccumulator&gt;();
+            var invalidRows = new ArrayList&lt;String&gt;();
+            for (Future&lt;FileResult&gt; future : futures) {
+                FileResult r = future.get();      // waits for this task
+                branches.computeIfAbsent(r.branch(),
+                        b -&gt; new BranchAccumulator()).merge(r.totals());
+                invalidRows.addAll(r.invalidRows());
+            }
+            return ReportAssembler.assemble(month, branches, invalidRows);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(e.getCause());
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    private FileResult readFile(Path file) {
+        String name = file.getFileName().toString();
+        var acc = new BranchAccumulator();
+        var invalid = new ArrayList&lt;String&gt;();
+        List&lt;String&gt; lines = MonthFiles.readLines(file);
+        for (int i = 1; i &lt; lines.size(); i++) {
+            try {
+                acc.add(parser.parse(lines.get(i)));
+            } catch (InvalidRowException e) {
+                invalid.add("invalid row " + name + ":" + (i + 1));
+            }
+        }
+        return new FileResult(name.substring(0, name.indexOf('-')), acc,
+                invalid);
+    }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/engine/MonthFiles.java</code> <span
+                                            class="badge text-bg-warning">new in Lab-05</span></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.stream.Stream;
+
+/** Small file helpers shared by the Lab-05 engines. */
+public final class MonthFiles {
+    private MonthFiles() {}
+
+    /** data/2026-09/*.csv in sorted order. */
+    public static List&lt;Path&gt; files(YearMonth month, Path dataDir) {
+        try (Stream&lt;Path&gt; s = Files.list(dataDir.resolve(month.toString()))) {
+            return s.filter(p -&gt; p.toString().endsWith(".csv"))
+                    .sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    public static List&lt;String&gt; readLines(Path file) {
+        try {
+            return Files.readAllLines(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** "PNH-2026-09-01.csv" gives "PNH". */
+    public static String branchOf(Path file) {
+        String name = file.getFileName().toString();
+        return name.substring(0, name.indexOf('-'));
+    }
+}</code></pre>
+                                    <p class="file-cap">
+                                        <code>src/main/java/edu/itc/salesreport/engine/ReportAssembler.java</code> <span
+                                            class="badge text-bg-warning">new in Lab-05</span></p>
+                                    <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.BranchSummary;
+import edu.itc.salesreport.model.MonthlyReport;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * The last step of every engine: branch totals to a MonthlyReport.
+ * Same steps as the end of SequentialReportEngine.generate.
+ * Call it only after all worker threads have finished.
+ */
+public final class ReportAssembler {
+    private ReportAssembler() {}
+
+    public static MonthlyReport assemble(YearMonth month,
+            Map&lt;String, BranchAccumulator&gt; branches,
+            List&lt;String&gt; invalidRows) {
+        var anomalies = new ArrayList&lt;String&gt;(invalidRows);
+        var chain = new BranchAccumulator();
+        var summaries = new ArrayList&lt;BranchSummary&gt;();
+        new TreeMap&lt;&gt;(branches).forEach((branch, acc) -&gt; {
+            summaries.add(acc.toSummary(branch));
+            anomalies.addAll(dayAnomalies(branch, acc.dailyRevenue()));
+            chain.merge(acc);
+        });
+        return new MonthlyReport(month, List.copyOf(summaries),
+                chain.toSummary("CHAIN"), List.copyOf(anomalies));
+    }
+
+    /** Days whose revenue is more than 3 standard deviations from the mean. */
+    static List&lt;String&gt; dayAnomalies(String branch,
+                                     Map&lt;LocalDate, BigDecimal&gt; days) {
+        double[] v = days.values().stream()
+                .mapToDouble(BigDecimal::doubleValue).toArray();
+        double mean = java.util.Arrays.stream(v).average().orElse(0);
+        double sd = Math.sqrt(java.util.Arrays.stream(v)
+                .map(x -&gt; (x - mean) * (x - mean)).average().orElse(0));
+        return new TreeMap&lt;&gt;(days).entrySet().stream()
+                .filter(e -&gt; sd &gt; 0 &amp;&amp; Math.abs(
+                        e.getValue().doubleValue() - mean) &gt; 3 * sd)
+                .map(e -&gt; branch + " " + e.getKey() + " revenue "
+                        + e.getValue() + " deviates &gt; 3 sd")
+                .toList();
+    }
+}</code></pre>
+                                    <p class="small mt-2 mb-0">Check: <code>mvn -q compile</code> prints nothing
+                                        (success).</p>
+                                </div>
+                            </li>
+                            <li><strong>Deliverables.</strong> Code goes into the existing packages; your written
+                                answers and tables go into <code>lab05/</code>.
+                                <pre><code class="language-plaintext">sales-report/
+├── src/main/java/edu/itc/salesreport/engine/
+│   ├── MonthFiles.java, ReportAssembler.java                   # Setup (new)
+│   ├── RunningTotals.java, UnsafeRunningTotals.java            # Task 1
+│   ├── LostUpdateExperiment.java                               # Task 1, extended in 2 and 3
+│   ├── SynchronizedRunningTotals.java                          # Task 2
+│   ├── AtomicRunningTotals.java, TotalsTiming.java             # Task 3
+│   ├── SharedBranchTotals.java, SharedTotalsReportEngine.java  # Task 4 (Lab-05 output)
+│   ├── EngineTiming.java                                       # Task 4
+│   ├── BranchLedger.java, RevenueCorrections.java              # Task 5
+│   ├── DeadlockDemo.java                                       # Task 5
+│   └── BoundedBuffer.java                                      # Challenge
+├── src/test/java/edu/itc/salesreport/engine/
+│   ├── RunningTotalsTest.java                                  # Tasks 2 and 3
+│   ├── SharedTotalsReportEngineTest.java                       # Task 4 (stress test)
+│   ├── RevenueCorrectionsTest.java                             # Task 5
+│   └── BoundedBufferTest.java                                  # Challenge
+└── lab05/
+    ├── lost-update.md       # Task 1: table + one timeline
+    ├── fixes.md             # Tasks 2 and 3: answers + timing table
+    ├── engine.md            # Task 4: timing table, peak open files
+    ├── deadlock-dump.txt    # Task 5: jcmd output
+    ├── deadlock.md          # Task 5: who holds what, the fix
+    ├── guarded-by.md        # Task 5: one row per shared field
+    ├── README.md            # Task 5: record what changed
+    └── challenge.md         # Challenge (optional)</code></pre>
+                            </li>
+                            <li><strong>Who leads what.</strong> Each partner leads some tasks and reviews the other's
+                                work before it is merged.
+                                <div class="table-responsive mt-2">
+                                    <table class="table table-sm table-bordered small mb-0">
+                                        <thead class="table-active">
+                                            <tr>
+                                                <th>Partner</th>
+                                                <th>Leads</th>
+                                                <th>Reviews</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>A</td>
+                                                <td>Task 1, Task 3, Task 4 tests and timing</td>
+                                                <td>Tasks 2, 5</td>
+                                            </tr>
+                                            <tr>
+                                                <td>B</td>
+                                                <td>Task 2, Task 4 engine, Task 5</td>
+                                                <td>Tasks 1, 3</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Both</td>
+                                                <td><code>lab05/README.md</code> and the challenge</td>
+                                                <td>each other</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </section>
+
+                <!-- ===================== TASK 1 ===================== -->
+                <section class="task card mb-4" id="task1">
+                    <div class="card-header task-header">
+                        <span class="task-number text-bg-primary">1</span>
+                        <h2 class="h4 mb-0">See the lost update</h2>
+                        <span class="badge text-bg-success">Easy</span>
+                        <span class="badge text-bg-light ms-auto">30 min</span>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="h6 text-uppercase text-secondary">Goal</h3>
+                        <p>Show with numbers that shared totals without a guard lose updates. The same code is correct
+                            with one thread and wrong with two or more. Slides: <a href="Chapter-05.html#5">5 and 6</a>.
+                        </p>
+
+                        <h3 class="h6 text-uppercase text-secondary">Steps</h3>
+                        <ol class="step-list">
+                            <li>Create the three files of the starter below in
+                                <code>src/main/java/edu/itc/salesreport/engine/</code>: <code>RunningTotals.java</code>,
+                                <code>UnsafeRunningTotals.java</code> and <code>LostUpdateExperiment.java</code>. Run
+                                <code>mvn -q compile</code>: it must print nothing.</li>
+                            <li>Run the baseline with <strong>one</strong> thread:
+                                <code>java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment unsafe 20 1 50</code>
+                                (arguments: version, runs, threads, rows per file). Expect <code>0 wrong</code>.</li>
+                            <li>Run the same with <strong>2</strong> threads, then <strong>8</strong> threads, then 8
+                                threads and <strong>500</strong> rows per file (<code>unsafe 20 8 500</code>).</li>
+                            <li>Create <code>lab05/lost-update.md</code>. Write your CPU and core count on the first
+                                line, then a table with one row per run: threads, rows per file, wrong runs out of 20,
+                                lowest rows seen, expected rows.</li>
+                            <li>In <code>UnsafeRunningTotals.add</code>, the comments mark three unsafe places. In
+                                <code>lost-update.md</code>, draw one timeline as a two-column table (T1 | T2) that
+                                shows how <code>rows++</code> loses one row, like slide 6. Use the values 41 and 42.
+                            </li>
+                            <li>Answer in two sentences: why is the result correct with one thread, and why do more
+                                threads lose more updates?</li>
+                            <li>Commit: <code>git add . &amp;&amp; git commit -m "lab05: task 1, lost update"</code>.
+                            </li>
+                        </ol>
+
+                        <h3 class="h6 text-uppercase text-secondary">Starter code</h3>
+                        <p class="file-cap"><code>src/main/java/edu/itc/salesreport/engine/RunningTotals.java</code></p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.SaleTransaction;
+import java.math.BigDecimal;
+import java.util.Map;
+
+/**
+ * Live totals for the whole chain, updated by many worker threads.
+ * add() is called from many threads at the same time; the getters
+ * are called after all workers have finished.
+ */
+public interface RunningTotals {
+    void add(SaleTransaction t);
+
+    long rows();
+
+    BigDecimal revenue();
+
+    Map&lt;String, BigDecimal&gt; revenueByCategory();
+}</code></pre>
+                        <p class="file-cap">
+                            <code>src/main/java/edu/itc/salesreport/engine/UnsafeRunningTotals.java</code> (complete,
+                            broken on purpose)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.SaleTransaction;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+
+/** BROKEN on purpose: correct with one thread, wrong with many. */
+public final class UnsafeRunningTotals implements RunningTotals {
+    private long rows;
+    private BigDecimal revenue = BigDecimal.ZERO;
+    private final Map&lt;String, BigDecimal&gt; byCategory = new HashMap&lt;&gt;();
+
+    @Override
+    public void add(SaleTransaction t) {
+        BigDecimal r = t.revenue();
+        // 1. read-modify-write: read rows, add 1, write rows
+        rows++;
+        // 2. read-modify-write on a BigDecimal field
+        revenue = revenue.add(r);
+        // 3. check-then-act: read the old value, then put a new one
+        BigDecimal old = byCategory.getOrDefault(t.category(),
+                BigDecimal.ZERO);
+        byCategory.put(t.category(), old.add(r));
+    }
+
+    @Override
+    public long rows() {
+        return rows;
+    }
+
+    @Override
+    public BigDecimal revenue() {
+        return revenue;
+    }
+
+    @Override
+    public Map&lt;String, BigDecimal&gt; revenueByCategory() {
+        return Map.copyOf(byCategory);
+    }
+}</code></pre>
+                        <p class="file-cap">
+                            <code>src/main/java/edu/itc/salesreport/engine/LostUpdateExperiment.java</code> (complete;
+                            Tasks 2 and 3 add one line each to <code>create</code>)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.ingest.CsvTransactionParser;
+import edu.itc.salesreport.ingest.InvalidRowException;
+import edu.itc.salesreport.ingest.SalesDataGenerator;
+import edu.itc.salesreport.model.SaleTransaction;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Runs one RunningTotals implementation many times from many threads
+ * and counts the runs whose totals differ from the one-thread baseline.
+ *
+ * Usage: LostUpdateExperiment unsafe|sync|atomic runs threads rowsPerFile
+ */
+public final class LostUpdateExperiment {
+    static final YearMonth MONTH = YearMonth.of(2026, 9);
+
+    public static void main(String[] args) throws Exception {
+        String impl = args.length &gt; 0 ? args[0] : "unsafe";
+        int runs = args.length &gt; 1 ? Integer.parseInt(args[1]) : 20;
+        int threads = args.length &gt; 2 ? Integer.parseInt(args[2]) : 8;
+        int rowsPerFile = args.length &gt; 3 ? Integer.parseInt(args[3]) : 50;
+
+        List&lt;List&lt;SaleTransaction&gt;&gt; files = loadFiles(rowsPerFile);
+        RunningTotals expected = baseline(files);
+        System.out.println("baseline (1 thread): rows=" + expected.rows()
+                + " revenue=" + expected.revenue());
+
+        int wrong = 0;
+        int hangs = 0;
+        long lowestRows = Long.MAX_VALUE;
+        for (int run = 1; run &lt;= runs; run++) {
+            RunningTotals totals = create(impl);
+            boolean finished = runOnce(totals, files, threads);
+            if (!finished) {
+                hangs++;
+                System.out.println("run " + run + ": HANG, no result"
+                        + " after 10 s: take a thread dump");
+                continue;
+            }
+            if (!sameTotals(expected, totals)) {
+                wrong++;
+                if (wrong &lt;= 3) {
+                    System.out.println("run " + run + ": rows="
+                            + totals.rows() + " revenue="
+                            + totals.revenue() + "  WRONG");
+                }
+            }
+            lowestRows = Math.min(lowestRows, totals.rows());
+        }
+        System.out.println(impl + ", " + threads + " threads, " + runs
+                + " runs: " + wrong + " wrong, " + hangs + " hangs,"
+                + " lowest rows " + lowestRows + " of " + expected.rows());
+    }
+
+    /** A fresh totals object for each run. */
+    static RunningTotals create(String impl) {
+        if (impl.equals("unsafe")) {
+            return new UnsafeRunningTotals();
+        }
+        // Task 2: add "sync"   -&gt; new SynchronizedRunningTotals()
+        // Task 3: add "atomic" -&gt; new AtomicRunningTotals()
+        throw new IllegalArgumentException("unknown: " + impl);
+    }
+
+    /** Generates the month once and parses every file into a list. */
+    public static List&lt;List&lt;SaleTransaction&gt;&gt; loadFiles(int rowsPerFile)
+            throws Exception {
+        Path dataDir = Path.of("data", "rows-" + rowsPerFile);
+        if (!Files.isDirectory(dataDir.resolve(MONTH.toString()))) {
+            new SalesDataGenerator().generate(MONTH, rowsPerFile, 42L,
+                    dataDir);
+        }
+        CsvTransactionParser parser = new CsvTransactionParser();
+        List&lt;List&lt;SaleTransaction&gt;&gt; files = new ArrayList&lt;&gt;();
+        for (Path file : MonthFiles.files(MONTH, dataDir)) {
+            List&lt;String&gt; lines = Files.readAllLines(file);
+            List&lt;SaleTransaction&gt; rows = new ArrayList&lt;&gt;();
+            for (int i = 1; i &lt; lines.size(); i++) {
+                try {
+                    rows.add(parser.parse(lines.get(i)));
+                } catch (InvalidRowException e) {
+                    // invalid rows are not part of the totals
+                }
+            }
+            files.add(rows);
+        }
+        return files;
+    }
+
+    /** With one thread even the unsafe version is correct. */
+    public static RunningTotals baseline(List&lt;List&lt;SaleTransaction&gt;&gt; files) {
+        RunningTotals totals = new UnsafeRunningTotals();
+        for (List&lt;SaleTransaction&gt; file : files) {
+            file.forEach(totals::add);
+        }
+        return totals;
+    }
+
+    /** One task per file. Returns false if the tasks hang. */
+    public static boolean runOnce(RunningTotals totals,
+            List&lt;List&lt;SaleTransaction&gt;&gt; files, int threads)
+            throws InterruptedException {
+        // daemon threads: a stuck thread cannot keep the JVM alive
+        ExecutorService pool = Executors.newFixedThreadPool(threads,
+                Thread.ofPlatform().daemon().factory());
+        for (List&lt;SaleTransaction&gt; file : files) {
+            pool.submit(() -&gt; file.forEach(totals::add));
+        }
+        pool.shutdown();
+        return pool.awaitTermination(10, TimeUnit.SECONDS);
+    }
+
+    public static boolean sameTotals(RunningTotals a, RunningTotals b) {
+        return a.rows() == b.rows()
+                &amp;&amp; a.revenue().compareTo(b.revenue()) == 0
+                &amp;&amp; a.revenueByCategory().equals(b.revenueByCategory());
+    }
+}</code></pre>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Expected output</h3>
+                        <p class="small mb-1">Reference run (Intel i7-13700F, 24 hardware threads, JDK 25.0.3). Your
+                            numbers will be different, but with 2 or more threads almost every run must be wrong:</p>
+                        <pre><code class="language-plaintext">$ java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment unsafe 20 1 50
+baseline (1 thread): rows=4500 revenue=47043.42
+unsafe, 1 threads, 20 runs: 0 wrong, 0 hangs, lowest rows 4500 of 4500
+
+$ java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment unsafe 20 2 50
+baseline (1 thread): rows=4500 revenue=47043.42
+run 1: rows=4167 revenue=37059.83  WRONG
+run 2: rows=3646 revenue=34765.26  WRONG
+run 3: rows=3689 revenue=34481.81  WRONG
+unsafe, 2 threads, 20 runs: 20 wrong, 0 hangs, lowest rows 3317 of 4500
+
+$ java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment unsafe 20 8 50
+...
+unsafe, 8 threads, 20 runs: 20 wrong, 0 hangs, lowest rows 1330 of 4500
+
+$ java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment unsafe 20 8 500
+baseline (1 thread): rows=44987 revenue=485522.33
+...
+unsafe, 8 threads, 20 runs: 20 wrong, 0 hangs, lowest rows 7329 of 44987</code></pre>
+                        <div class="alert alert-secondary small mt-2 mb-0"><i class="bi bi-info-circle"></i> With 500
+                            rows per file there are 44,987 valid rows, not 45,000: the generator writes about one
+                            invalid row in 10,000 on purpose, and invalid rows are not counted.</div>
+
+                        <p class="mt-3"><a class="hint-btn" data-bs-toggle="collapse" href="#hint1" role="button"><i
+                                    class="bi bi-lightbulb"></i> Show hints</a></p>
+                        <div class="collapse" id="hint1">
+                            <div class="card card-body bg-body-tertiary small">
+                                <ul class="mb-0">
+                                    <li>If <code>java</code> says <code>ClassNotFoundException</code>, run the command
+                                        from the folder that contains <code>pom.xml</code>, after
+                                        <code>mvn -q compile</code>.</li>
+                                    <li>The first run creates the data folder <code>data/rows-50/2026-09/</code> with 90
+                                        files. Add <code>data/</code> to <code>.gitignore</code>: generated data is not
+                                        committed.</li>
+                                    <li>For the timeline: T1 reads 41, T2 reads 41, T1 writes 42, T2 writes 42. Two rows
+                                        were added but the value grew by one.</li>
+                                    <li><code>runOnce</code> uses daemon threads and waits at most 10 seconds, so a
+                                        broken run can never block your terminal forever.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Acceptance checklist</h3>
+                        <div class="check-list" data-task="t1">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t1a"><label
+                                    class="form-check-label" for="t1a">The project compiles and
+                                    <code>LostUpdateExperiment unsafe 20 1 50</code> prints
+                                    <code>0 wrong</code>.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t1b"><label
+                                    class="form-check-label" for="t1b"><code>lab05/lost-update.md</code> has the CPU
+                                    line and a table with the four runs (1, 2, 8 threads; 8 threads with 500
+                                    rows).</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t1c"><label
+                                    class="form-check-label" for="t1c">The T1 | T2 timeline shows how
+                                    <code>rows++</code> loses an update.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t1d"><label
+                                    class="form-check-label" for="t1d">The two-sentence answer explains "correct with
+                                    one thread, wrong with many".</label></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TASK 2 ===================== -->
+                <section class="task card mb-4" id="task2">
+                    <div class="card-header task-header">
+                        <span class="task-number text-bg-primary">2</span>
+                        <h2 class="h4 mb-0">Fix it with <code>synchronized</code></h2>
+                        <span class="badge text-bg-success">Easy</span>
+                        <span class="badge text-bg-light ms-auto">40 min</span>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="h6 text-uppercase text-secondary">Goal</h3>
+                        <p>Make the totals thread-safe with one lock, and prove it with a test that runs 50 times. Learn
+                            why every access must use the <em>same</em> lock. Slides: <a href="Chapter-05.html#7">7 and
+                                8</a>.</p>
+
+                        <h3 class="h6 text-uppercase text-secondary">Steps</h3>
+                        <ol class="step-list">
+                            <li>Create <code>SynchronizedRunningTotals.java</code> from the starter and do
+                                <code>TODO 1</code> and <code>TODO 2</code>: one <code>synchronized (this)</code> block
+                                in <code>add</code>, and <code>synchronized</code> on the three getters.</li>
+                            <li>In <code>LostUpdateExperiment.create</code>, add the line for <code>"sync"</code> (see
+                                the comment). Run <code>mvn -q compile</code>, then
+                                <code>java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment sync 20 8 50</code>.
+                                Expect <code>0 wrong</code>.</li>
+                            <li>Create the test
+                                <code>src/test/java/edu/itc/salesreport/engine/RunningTotalsTest.java</code> from the
+                                starter. Run <code>mvn -q test</code>: 1 test, 0 failures (with <code>-q</code> Maven
+                                prints nothing when everything passes).</li>
+                            <li><strong>Experiment 1, the wrong lock.</strong> Replace <code>synchronized (this)</code>
+                                with <code>synchronized (new Object())</code>, compile and run the experiment again.
+                                Write the result and the reason in <code>lab05/fixes.md</code>, then undo the change.
+                            </li>
+                            <li><strong>Experiment 2, <code>volatile</code>.</strong> Copy
+                                <code>UnsafeRunningTotals.java</code> to <code>VolatileRunningTotals.java</code> (rename
+                                the class), add <code>volatile</code> to the <code>rows</code> and <code>revenue</code>
+                                fields (no lock), add a <code>"volatile"</code> line to <code>create</code> and run
+                                <code>LostUpdateExperiment volatile 20 8 50</code>. In <code>fixes.md</code>, explain in
+                                one sentence why <code>volatile</code> is not enough (slide 10). Then delete the class
+                                and the line.</li>
+                            <li>Answer in <code>fixes.md</code>: why is <code>t.revenue()</code> computed
+                                <em>before</em> the <code>synchronized</code> block?</li>
+                            <li>Commit: <code>git commit -am "lab05: task 2, synchronized totals"</code> (use
+                                <code>git add</code> first for new files).</li>
+                        </ol>
+
+                        <h3 class="h6 text-uppercase text-secondary">Starter code</h3>
+                        <p class="file-cap">
+                            <code>src/main/java/edu/itc/salesreport/engine/SynchronizedRunningTotals.java</code></p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.SaleTransaction;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Fix 1: every access to the three fields holds the lock of "this". */
+public final class SynchronizedRunningTotals implements RunningTotals {
+    // all three fields: guarded by "this"
+    private long rows;
+    private BigDecimal revenue = BigDecimal.ZERO;
+    private final Map&lt;String, BigDecimal&gt; byCategory = new HashMap&lt;&gt;();
+
+    @Override
+    public void add(SaleTransaction t) {
+        BigDecimal r = t.revenue();          // no shared data: outside
+        // TODO 1: put the next three lines inside synchronized (this) { }
+        rows++;
+        revenue = revenue.add(r);
+        byCategory.merge(t.category(), r, BigDecimal::add);
+    }
+
+    // TODO 2: readers need the same lock: make the three getters
+    //         synchronized methods
+    @Override
+    public long rows() {
+        return rows;
+    }
+
+    @Override
+    public BigDecimal revenue() {
+        return revenue;
+    }
+
+    @Override
+    public Map&lt;String, BigDecimal&gt; revenueByCategory() {
+        return Map.copyOf(byCategory);
+    }
+}</code></pre>
+                        <p class="file-cap"><code>LostUpdateExperiment.create</code>: add these lines in place of the
+                            matching <code>// Task</code> comment</p>
+                        <pre><code class="language-java">        if (impl.equals("sync")) {
+            return new SynchronizedRunningTotals();
+        }</code></pre>
+                        <p class="file-cap"><code>src/test/java/edu/itc/salesreport/engine/RunningTotalsTest.java</code>
+                        </p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import edu.itc.salesreport.model.SaleTransaction;
+import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class RunningTotalsTest {
+    static List&lt;List&lt;SaleTransaction&gt;&gt; files;
+    static RunningTotals expected;
+
+    @BeforeAll
+    static void load() throws Exception {
+        files = LostUpdateExperiment.loadFiles(50);
+        expected = LostUpdateExperiment.baseline(files);
+    }
+
+    @Test
+    void synchronizedTotalsAreAlwaysRight() throws Exception {
+        checkFiftyRuns("sync");
+    }
+
+    // Task 3: add a test atomicTotalsAreAlwaysRight() here
+
+    private void checkFiftyRuns(String impl) throws Exception {
+        int wrong = 0;
+        for (int run = 0; run &lt; 50; run++) {
+            RunningTotals totals = LostUpdateExperiment.create(impl);
+            assertTrue(LostUpdateExperiment.runOnce(totals, files, 8),
+                    "run " + run + " did not finish");
+            if (!LostUpdateExperiment.sameTotals(expected, totals)) {
+                wrong++;
+            }
+        }
+        assertEquals(0, wrong, impl + ": wrong runs out of 50");
+    }
+}</code></pre>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Expected output</h3>
+                        <pre><code class="language-plaintext">$ java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment sync 20 8 50
+baseline (1 thread): rows=4500 revenue=47043.42
+sync, 8 threads, 20 runs: 0 wrong, 0 hangs, lowest rows 4500 of 4500
+
+$ mvn test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.213 s -- in edu.itc.salesreport.engine.RunningTotalsTest
+
+# Experiment 1, synchronized (new Object()), reference run:
+#   20 of 20 runs wrong, lowest rows 2028 of 4500
+# Experiment 2, volatile rows and revenue, reference run:
+#   20 of 20 runs wrong, lowest rows 1890 of 4500</code></pre>
+
+                        <p class="mt-3"><a class="hint-btn" data-bs-toggle="collapse" href="#hint2" role="button"><i
+                                    class="bi bi-lightbulb"></i> Show hints</a></p>
+                        <div class="collapse" id="hint2">
+                            <div class="card card-body bg-body-tertiary small">
+                                <ul class="mb-0">
+                                    <li>A synchronized getter looks like this:
+                                        <code>public synchronized long rows() { return rows; }</code>.</li>
+                                    <li><code>new Object()</code> creates a new lock for every call. Two threads never
+                                        hold the same lock, so nobody ever waits.</li>
+                                    <li><code>volatile</code> makes each read and each write visible, but
+                                        <code>rows++</code> is still three steps that can interleave.</li>
+                                    <li>Only code that touches shared fields needs the lock. Less code inside the lock
+                                        means less waiting.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Acceptance checklist</h3>
+                        <div class="check-list" data-task="t2">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t2a"><label
+                                    class="form-check-label" for="t2a"><code>LostUpdateExperiment sync 20 8 50</code>
+                                    prints <code>0 wrong</code>.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t2b"><label
+                                    class="form-check-label" for="t2b"><code>RunningTotalsTest</code> passes (50 runs, 8
+                                    threads, 0 wrong).</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t2c"><label
+                                    class="form-check-label" for="t2c"><code>fixes.md</code> explains the result of the
+                                    "wrong lock" and the <code>volatile</code> experiments.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t2d"><label
+                                    class="form-check-label" for="t2d">All three getters are synchronized and the field
+                                    comment names the guard.</label></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TASK 3 ===================== -->
+                <section class="task card mb-4" id="task3">
+                    <div class="card-header task-header">
+                        <span class="task-number text-bg-warning">3</span>
+                        <h2 class="h4 mb-0">Fix it with atomics and <code>ConcurrentHashMap.merge</code></h2>
+                        <span class="badge text-bg-warning">Medium</span>
+                        <span class="badge text-bg-light ms-auto">50 min</span>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="h6 text-uppercase text-secondary">Goal</h3>
+                        <p>Make the same totals thread-safe without writing a lock: <code>LongAdder</code>,
+                            <code>AtomicReference</code> and <code>ConcurrentHashMap</code>. See that a thread-safe map
+                            is not enough if you use two calls. Then measure both fixes honestly. Slides: <a
+                                href="Chapter-05.html#15">15 to 17</a> and <a href="Chapter-05.html#24">24</a>.</p>
+
+                        <h3 class="h6 text-uppercase text-secondary">Steps</h3>
+                        <ol class="step-list">
+                            <li>Create <code>AtomicRunningTotals.java</code> from the starter. Do <code>TODO 1</code>
+                                and <code>TODO 2</code> only. Keep the <code>getOrDefault</code> + <code>put</code>
+                                lines for now.</li>
+                            <li>Add the <code>"atomic"</code> line to <code>LostUpdateExperiment.create</code>, compile,
+                                and run <code>LostUpdateExperiment atomic 20 8 50</code>. The rows and the revenue are
+                                now right, but the runs are still wrong. Print <code>revenueByCategory()</code> of one
+                                run (or use the debugger) and compare it with the baseline. Write in
+                                <code>fixes.md</code> what is wrong and why.</li>
+                            <li>Do <code>TODO 4</code>: replace the two map lines with one <code>merge</code> call. Run
+                                again: expect <code>0 wrong</code>.</li>
+                            <li>Add the test method below to <code>RunningTotalsTest</code>. Run
+                                <code>mvn -q test</code>: 2 tests pass.</li>
+                            <li>Create <code>TotalsTiming.java</code> (given in full) and run
+                                <code>java -cp target/classes edu.itc.salesreport.engine.TotalsTiming 2000</code>. It
+                                does 1 warm-up run and 5 measured runs for each line and prints the median.</li>
+                            <li>Copy the table into <code>fixes.md</code> with your CPU and core count. Answer: do more
+                                threads make these totals faster? Why or why not? Use the word
+                                <strong>contention</strong>.</li>
+                            <li>Commit: <code>git commit -am "lab05: task 3, atomic totals and timing"</code>.</li>
+                        </ol>
+
+                        <h3 class="h6 text-uppercase text-secondary">Starter code</h3>
+                        <p class="file-cap">
+                            <code>src/main/java/edu/itc/salesreport/engine/AtomicRunningTotals.java</code></p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.SaleTransaction;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.LongAdder;
+
+/** Fix 2: no lock of our own, thread-safe building blocks instead. */
+public final class AtomicRunningTotals implements RunningTotals {
+    private final LongAdder rows = new LongAdder();
+    private final AtomicReference&lt;BigDecimal&gt; revenue =
+            new AtomicReference&lt;&gt;(BigDecimal.ZERO);
+    private final ConcurrentHashMap&lt;String, BigDecimal&gt; byCategory =
+            new ConcurrentHashMap&lt;&gt;();
+
+    @Override
+    public void add(SaleTransaction t) {
+        BigDecimal r = t.revenue();
+        // TODO 1: count the row with rows.increment()
+        // TODO 2: add r to revenue with
+        //         revenue.accumulateAndGet(r, BigDecimal::add)
+        // STEP 3 (run it first, then fix it): this is still a race
+        BigDecimal old = byCategory.getOrDefault(t.category(),
+                BigDecimal.ZERO);
+        byCategory.put(t.category(), old.add(r));
+        // TODO 4: replace the two lines above with ONE atomic call:
+        //         byCategory.merge(t.category(), r, BigDecimal::add)
+    }
+
+    @Override
+    public long rows() {
+        return rows.sum();
+    }
+
+    @Override
+    public BigDecimal revenue() {
+        return revenue.get();
+    }
+
+    @Override
+    public Map&lt;String, BigDecimal&gt; revenueByCategory() {
+        return Map.copyOf(byCategory);
+    }
+}</code></pre>
+                        <p class="file-cap"><code>LostUpdateExperiment.create</code>: add these lines in place of the
+                            matching <code>// Task</code> comment</p>
+                        <pre><code class="language-java">        if (impl.equals("atomic")) {
+            return new AtomicRunningTotals();
+        }</code></pre>
+                        <p class="file-cap"><code>RunningTotalsTest</code>: the new test method</p>
+                        <pre><code class="language-java">    @Test
+    void atomicTotalsAreAlwaysRight() throws Exception {
+        checkFiftyRuns("atomic");
+    }</code></pre>
+                        <p class="file-cap"><code>src/main/java/edu/itc/salesreport/engine/TotalsTiming.java</code>
+                            (complete)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.SaleTransaction;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Times the two thread-safe RunningTotals with 1, 2, 4 and 8 threads:
+ * 1 warm-up run, then 5 measured runs, prints the median.
+ * Usage: TotalsTiming rowsPerFile
+ */
+public final class TotalsTiming {
+    public static void main(String[] args) throws Exception {
+        int rowsPerFile = args.length &gt; 0 ? Integer.parseInt(args[0]) : 2000;
+        List&lt;List&lt;SaleTransaction&gt;&gt; files =
+                LostUpdateExperiment.loadFiles(rowsPerFile);
+        RunningTotals expected = LostUpdateExperiment.baseline(files);
+        System.out.println("rows=" + expected.rows() + " cores="
+                + Runtime.getRuntime().availableProcessors());
+        System.out.println("impl     threads  median ms   all runs");
+        for (String impl : new String[] {"sync", "atomic"}) {
+            for (int threads : new int[] {1, 2, 4, 8}) {
+                time(impl, threads, files, expected);
+            }
+        }
+    }
+
+    static void time(String impl, int threads,
+            List&lt;List&lt;SaleTransaction&gt;&gt; files, RunningTotals expected)
+            throws InterruptedException {
+        LostUpdateExperiment.runOnce(LostUpdateExperiment.create(impl),
+                files, threads);                        // warm-up
+        long[] ms = new long[5];
+        for (int i = 0; i &lt; ms.length; i++) {
+            RunningTotals totals = LostUpdateExperiment.create(impl);
+            long start = System.nanoTime();
+            LostUpdateExperiment.runOnce(totals, files, threads);
+            ms[i] = (System.nanoTime() - start) / 1_000_000;
+            if (!LostUpdateExperiment.sameTotals(expected, totals)) {
+                throw new AssertionError(impl + " gave wrong totals");
+            }
+        }
+        Arrays.sort(ms);
+        System.out.printf("%-8s %7d %10d   %s%n", impl, threads, ms[2],
+                Arrays.toString(ms));
+    }
+}</code></pre>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Expected output</h3>
+                        <pre><code class="language-plaintext"># step 2, still get + put on the map (reference run, first of 20 runs, shortened):
+rows=4500 revenue=47043.42  (both right)
+byCategory={Beverages=4288.77, Electronics=14498.73, Grocery=8726.58, ...}
+expected  ={Beverages=4318.67, Electronics=14656.23, Grocery=9010.30, ...}
+20 wrong of 20
+
+# step 3, with merge:
+$ java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment atomic 20 8 50
+baseline (1 thread): rows=4500 revenue=47043.42
+atomic, 8 threads, 20 runs: 0 wrong, 0 hangs, lowest rows 4500 of 4500
+
+# step 5, reference machine (i7-13700F, 24 hardware threads, busy):
+$ java -cp target/classes edu.itc.salesreport.engine.TotalsTiming 2000
+rows=179977 cores=24
+impl     threads  median ms   all runs
+sync           1         10   [8, 9, 10, 10, 11]
+sync           2         26   [22, 24, 26, 27, 30]
+sync           4         30   [28, 29, 30, 31, 31]
+sync           8         30   [27, 29, 30, 31, 31]
+atomic         1         11   [10, 11, 11, 11, 14]
+atomic         2         22   [22, 22, 22, 23, 23]
+atomic         4         32   [32, 32, 32, 32, 32]
+atomic         8         43   [40, 42, 43, 43, 44]</code></pre>
+                        <div class="alert alert-info small mt-2 mb-0"><i class="bi bi-lightbulb"></i> Yes, one thread is
+                            the fastest here. Every row updates the same few variables, so the threads spend their time
+                            waiting for each other or retrying a compare-and-swap. This is honest data, not a mistake:
+                            write it down and explain it.</div>
+
+                        <p class="mt-3"><a class="hint-btn" data-bs-toggle="collapse" href="#hint3" role="button"><i
+                                    class="bi bi-lightbulb"></i> Show hints</a></p>
+                        <div class="collapse" id="hint3">
+                            <div class="card card-body bg-body-tertiary small">
+                                <ul class="mb-0">
+                                    <li>To see the map in step 2, add a temporary line in
+                                        <code>LostUpdateExperiment.main</code>:
+                                        <code>System.out.println(new java.util.TreeMap&lt;&gt;(totals.revenueByCategory()));</code>.
+                                        A <code>TreeMap</code> prints the keys in order.</li>
+                                    <li><code>getOrDefault</code> and <code>put</code> are each safe, but another thread
+                                        can run between them: a check-then-act (slide 17).</li>
+                                    <li><code>accumulateAndGet(r, BigDecimal::add)</code> runs a compare-and-swap loop:
+                                        it may call <code>add</code> more than once, which is fine because
+                                        <code>add</code> has no side effects.</li>
+                                    <li>Timings change from run to run. Close other programs, and report the median of
+                                        5, never one run.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Acceptance checklist</h3>
+                        <div class="check-list" data-task="t3">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t3a"><label
+                                    class="form-check-label" for="t3a"><code>AtomicRunningTotals</code> has no
+                                    <code>synchronized</code> and uses <code>merge</code> for the map.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t3b"><label
+                                    class="form-check-label" for="t3b"><code>LostUpdateExperiment atomic 20 8 50</code>
+                                    prints <code>0 wrong</code> and both tests in <code>RunningTotalsTest</code>
+                                    pass.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t3c"><label
+                                    class="form-check-label" for="t3c"><code>fixes.md</code> explains why
+                                    <code>getOrDefault</code> + <code>put</code> on a <code>ConcurrentHashMap</code>
+                                    still loses updates.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t3d"><label
+                                    class="form-check-label" for="t3d">The timing table (CPU, cores, medians for 1, 2,
+                                    4, 8 threads) is in <code>fixes.md</code> with an explanation that uses
+                                    "contention".</label></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TASK 4 ===================== -->
+                <section class="task card mb-4" id="task4">
+                    <div class="card-header task-header">
+                        <span class="task-number text-bg-warning">4</span>
+                        <h2 class="h4 mb-0">A shared-totals engine with a latch and a semaphore</h2>
+                        <span class="badge text-bg-warning">Medium</span>
+                        <span class="badge text-bg-light ms-auto">75 min</span>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="h6 text-uppercase text-secondary">Goal</h3>
+                        <p>Build the Lab-05 output, <code>SharedTotalsReportEngine</code>: one task per file, all tasks
+                            of a branch add their rows to <strong>one</strong> thread-safe
+                            <code>SharedBranchTotals</code>. A <code>CountDownLatch</code> tells the main thread when
+                            all 90 tasks are done; a <code>Semaphore(4)</code> allows at most 4 files to be read at the
+                            same time. A stress test runs the engine 50 times and compares it with
+                            <code>SequentialReportEngine</code>. Slides: <a href="Chapter-05.html#19">19 to 21</a> and
+                            <a href="Chapter-05.html#25">25</a>.</p>
+                        <pre class="mermaid">
+flowchart LR
+  F["90 CSV files"] --> P["pool: 8 threads<br/>one task per file"]
+  P --> S{"Semaphore(4)<br/>read the file"}
+  S --> T["SharedBranchTotals<br/>PNH · REP · BTB<br/>(synchronized)"]
+  P -- "countDown() in finally" --> L["CountDownLatch(90)"]
+  L -- "await(60 s) returns" --> M["main thread:<br/>copy totals,<br/>ReportAssembler"]
+  T --> M
+  M --> R["MonthlyReport"]
+</pre>
+
+                        <h3 class="h6 text-uppercase text-secondary">Steps</h3>
+                        <ol class="step-list">
+                            <li>Check that <code>MonthFiles</code> and <code>ReportAssembler</code> from the Setup kit
+                                are in <code>engine/</code>. Create <code>SharedBranchTotals.java</code> from the
+                                starter and do its two TODOs.</li>
+                            <li>Create <code>SharedTotalsReportEngine.java</code> from the starter. Do
+                                <code>TODO 1</code> to <code>TODO 3b</code> (the latch) and <code>TODO 4</code> and
+                                <code>5</code> (the semaphore). Run <code>mvn -q compile</code>.</li>
+                            <li>Create <code>SharedTotalsReportEngineTest.java</code> (given in full) and run
+                                <code>mvn -q test</code>. All tests must pass: the shared engine 50 times, and the
+                                Lab-04 <code>PoolReportEngine</code> once.</li>
+                            <li><strong>Prove the test can fail.</strong> Remove <code>synchronized</code> from
+                                <code>SharedBranchTotals.add</code>, run <code>mvn -q test</code>, and copy the failure
+                                message into <code>lab05/engine.md</code>. Put <code>synchronized</code> back.</li>
+                            <li>Create <code>EngineTiming.java</code> (given in full) and run
+                                <code>java -cp target/classes edu.itc.salesreport.engine.EngineTiming 2000 8</code>.
+                                Copy the table and the peak open files into <code>engine.md</code> with your CPU and
+                                core count.</li>
+                            <li>In <code>engine.md</code>, answer in three to five sentences: why is
+                                <code>PoolReportEngine</code> (no sharing) faster than
+                                <code>SharedTotalsReportEngine</code>? When would you still choose a shared, locked
+                                total?</li>
+                            <li>Commit:
+                                <code>git commit -am "lab05: task 4, SharedTotalsReportEngine + stress test"</code>.
+                            </li>
+                        </ol>
+
+                        <h3 class="h6 text-uppercase text-secondary">Starter code</h3>
+                        <p class="file-cap">
+                            <code>src/main/java/edu/itc/salesreport/engine/SharedBranchTotals.java</code></p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.model.SaleTransaction;
+
+/**
+ * Thread-safe wrapper around the (not thread-safe) BranchAccumulator.
+ * Guard: every access to "acc" holds the lock of "this".
+ */
+public final class SharedBranchTotals {
+    private final BranchAccumulator acc = new BranchAccumulator();
+
+    // TODO 1: many file tasks call add() at the same time: synchronized
+    public void add(SaleTransaction t) {
+        acc.add(t);
+    }
+
+    // TODO 2: the copy must also hold the lock: synchronized
+    /** A private copy: the caller may use it without the lock. */
+    public BranchAccumulator copy() {
+        return new BranchAccumulator().merge(acc);
+    }
+}</code></pre>
+                        <p class="file-cap">
+                            <code>src/main/java/edu/itc/salesreport/engine/SharedTotalsReportEngine.java</code></p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.ingest.CsvTransactionParser;
+import edu.itc.salesreport.ingest.InvalidRowException;
+import edu.itc.salesreport.ingest.TransactionParser;
+import edu.itc.salesreport.model.MonthlyReport;
+import java.nio.file.Path;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Lab-05 output: one task per file, all tasks of a branch add their rows
+ * to ONE shared, thread-safe SharedBranchTotals.
+ * A CountDownLatch tells the main thread that every task is done;
+ * a Semaphore allows at most maxOpenFiles files to be read at once.
+ */
+public final class SharedTotalsReportEngine implements ReportEngine {
+    private final TransactionParser parser = new CsvTransactionParser();
+    private final int threads;
+    private final Semaphore openFiles;
+    private final AtomicInteger open = new AtomicInteger();
+    private final AtomicInteger peakOpen = new AtomicInteger();
+
+    public SharedTotalsReportEngine(int threads, int maxOpenFiles) {
+        this.threads = threads;
+        this.openFiles = new Semaphore(maxOpenFiles);
+    }
+
+    @Override
+    public MonthlyReport generate(YearMonth month, Path dataDir) {
+        List&lt;Path&gt; files = MonthFiles.files(month, dataDir);
+        Map&lt;String, SharedBranchTotals&gt; branches = new ConcurrentHashMap&lt;&gt;();
+        ConcurrentLinkedQueue&lt;String&gt; invalidRows =
+                new ConcurrentLinkedQueue&lt;&gt;();
+        // TODO 1: create a CountDownLatch called "done" that starts at
+        //         files.size()
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            for (Path file : files) {
+                pool.submit(() -&gt; {
+                    try {
+                        readFile(file, branches, invalidRows);
+                    } catch (Exception e) {
+                        invalidRows.add("failed " + file.getFileName()
+                                + ": " + e);
+                    } finally {
+                        // TODO 2: count down the latch (always, even
+                        //         after an error)
+                    }
+                });
+            }
+            // TODO 3: wait for the latch, at most 60 seconds. If await
+            //         returns false, throw new IllegalStateException(
+            //         "tasks did not finish")
+        // TODO 3b: await throws InterruptedException: add this catch
+        //   } catch (InterruptedException e) {
+        //       Thread.currentThread().interrupt();
+        //       throw new IllegalStateException(e);
+        } finally {
+            pool.shutdown();
+        }
+        // all tasks are done: copy the shared totals and build the report
+        Map&lt;String, BranchAccumulator&gt; copies = new TreeMap&lt;&gt;();
+        branches.forEach((b, totals) -&gt; copies.put(b, totals.copy()));
+        List&lt;String&gt; sortedInvalid = invalidRows.stream().sorted().toList();
+        return ReportAssembler.assemble(month, copies, sortedInvalid);
+    }
+
+    private void readFile(Path file, Map&lt;String, SharedBranchTotals&gt; branches,
+            ConcurrentLinkedQueue&lt;String&gt; invalidRows)
+            throws InterruptedException {
+        String name = file.getFileName().toString();
+        // one shared object per branch, created only once (atomic)
+        SharedBranchTotals totals = branches.computeIfAbsent(
+                MonthFiles.branchOf(file), b -&gt; new SharedBranchTotals());
+        List&lt;String&gt; lines;
+        // TODO 4: take a permit with openFiles.acquire() BEFORE the try
+        try {
+            int now = open.incrementAndGet();
+            peakOpen.accumulateAndGet(now, Math::max);
+            lines = MonthFiles.readLines(file);
+        } finally {
+            open.decrementAndGet();
+            // TODO 5: give the permit back with openFiles.release()
+        }
+        for (int i = 1; i &lt; lines.size(); i++) {
+            try {
+                totals.add(parser.parse(lines.get(i)));
+            } catch (InvalidRowException e) {
+                invalidRows.add("invalid row " + name + ":" + (i + 1));
+            }
+        }
+    }
+
+    /** Highest number of files that were open at the same time. */
+    public int peakOpenFiles() {
+        return peakOpen.get();
+    }
+}</code></pre>
+                        <p class="file-cap">
+                            <code>src/test/java/edu/itc/salesreport/engine/SharedTotalsReportEngineTest.java</code>
+                            (complete)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import edu.itc.salesreport.ingest.SalesDataGenerator;
+import edu.itc.salesreport.model.MonthlyReport;
+import java.nio.file.Path;
+import java.time.YearMonth;
+import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class SharedTotalsReportEngineTest {
+    static final YearMonth MONTH = YearMonth.of(2026, 9);
+
+    @TempDir
+    static Path dataDir;
+    static MonthlyReport expected;
+
+    @BeforeAll
+    static void generate() {
+        new SalesDataGenerator().generate(MONTH, 300, 42L, dataDir);
+        expected = new SequentialReportEngine().generate(MONTH, dataDir);
+    }
+
+    @Test
+    void fiftyRunsEqualTheSequentialReport() {
+        for (int run = 1; run &lt;= 50; run++) {
+            SharedTotalsReportEngine engine =
+                    new SharedTotalsReportEngine(8, 4);
+            MonthlyReport actual = engine.generate(MONTH, dataDir);
+            assertEquals(expected.branches(), actual.branches(),
+                    "branches, run " + run);
+            assertEquals(expected.chain(), actual.chain(),
+                    "chain, run " + run);
+            assertEquals(sorted(expected.anomalies()),
+                    sorted(actual.anomalies()), "anomalies, run " + run);
+            assertTrue(engine.peakOpenFiles() &lt;= 4,
+                    "peak open files " + engine.peakOpenFiles());
+        }
+    }
+
+    @Test
+    void poolEngineFromLab04StillMatches() {
+        MonthlyReport actual = new PoolReportEngine(8).generate(MONTH, dataDir);
+        assertEquals(expected, actual);
+    }
+
+    private static List&lt;String&gt; sorted(List&lt;String&gt; list) {
+        return list.stream().sorted().toList();
+    }
+}</code></pre>
+                        <p class="file-cap"><code>src/main/java/edu/itc/salesreport/engine/EngineTiming.java</code>
+                            (complete)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import edu.itc.salesreport.ingest.SalesDataGenerator;
+import edu.itc.salesreport.model.MonthlyReport;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.YearMonth;
+import java.util.Arrays;
+
+/**
+ * Times three engines on the same month: 1 warm-up run, then 5 measured
+ * runs, prints the median. Usage: EngineTiming rowsPerFile threads
+ */
+public final class EngineTiming {
+    public static void main(String[] args) throws Exception {
+        int rowsPerFile = args.length &gt; 0 ? Integer.parseInt(args[0]) : 2000;
+        int threads = args.length &gt; 1 ? Integer.parseInt(args[1]) : 8;
+        YearMonth month = YearMonth.of(2026, 9);
+        Path dataDir = Path.of("data", "rows-" + rowsPerFile);
+        if (!Files.isDirectory(dataDir.resolve(month.toString()))) {
+            new SalesDataGenerator().generate(month, rowsPerFile, 42L,
+                    dataDir);
+        }
+        System.out.println("rows=" + 90L * rowsPerFile + " threads="
+                + threads + " cores="
+                + Runtime.getRuntime().availableProcessors());
+        MonthlyReport expected =
+                new SequentialReportEngine().generate(month, dataDir);
+        SharedTotalsReportEngine shared =
+                new SharedTotalsReportEngine(threads, 4);
+        ReportEngine[] engines = {
+            new SequentialReportEngine(),
+            new PoolReportEngine(threads),
+            shared
+        };
+        for (ReportEngine engine : engines) {
+            engine.generate(month, dataDir);            // warm-up
+            long[] ms = new long[5];
+            boolean same = true;
+            for (int i = 0; i &lt; ms.length; i++) {
+                long start = System.nanoTime();
+                MonthlyReport r = engine.generate(month, dataDir);
+                ms[i] = (System.nanoTime() - start) / 1_000_000;
+                same &amp;= r.chain().equals(expected.chain());
+            }
+            Arrays.sort(ms);
+            System.out.printf("%-26s median %4d ms  runs %s  same=%b%n",
+                    engine.getClass().getSimpleName(), ms[2],
+                    Arrays.toString(ms), same);
+        }
+        System.out.println("peak open files (SharedTotalsReportEngine): "
+                + shared.peakOpenFiles());
+    }
+}</code></pre>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Expected output</h3>
+                        <pre><code class="language-plaintext">$ mvn test
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.738 s -- in edu.itc.salesreport.engine.SharedTotalsReportEngineTest
+
+# step 4, without synchronized on add() (shortened):
+[ERROR] SharedTotalsReportEngineTest.fiftyRunsEqualTheSequentialReport:34 branches, run 1 ==>
+  expected: &lt;[BranchSummary[branch=BTB, revenue=97786.72, discounts=988.48, receipts=3028, ...
+  but was:  &lt;[BranchSummary[branch=BTB, revenue=82942.14, discounts=882.50, receipts=2829, ...
+
+$ java -cp target/classes edu.itc.salesreport.engine.EngineTiming 2000 8
+rows=180000 threads=8 cores=24
+SequentialReportEngine     median  121 ms  runs [116, 120, 121, 134, 138]  same=true
+PoolReportEngine           median   29 ms  runs [27, 28, 29, 34, 39]  same=true
+SharedTotalsReportEngine   median  108 ms  runs [96, 105, 108, 122, 131]  same=true
+peak open files (SharedTotalsReportEngine): 4</code></pre>
+
+                        <p class="mt-3"><a class="hint-btn" data-bs-toggle="collapse" href="#hint4" role="button"><i
+                                    class="bi bi-lightbulb"></i> Show hints</a></p>
+                        <div class="collapse" id="hint4">
+                            <div class="card card-body bg-body-tertiary small">
+                                <ul class="mb-0">
+                                    <li>The latch: <code>CountDownLatch done = new CountDownLatch(files.size());</code>,
+                                        then <code>done.countDown();</code> in the task's <code>finally</code>, and
+                                        <code>if (!done.await(60, TimeUnit.SECONDS)) { throw ... }</code> after the
+                                        loop.</li>
+                                    <li>Without the latch, <code>generate</code> builds the report while tasks are still
+                                        running: the test fails with wrong totals. That is exactly why the latch exists.
+                                    </li>
+                                    <li><code>openFiles.acquire()</code> goes <strong>before</strong> <code>try</code>.
+                                        If it is inside and <code>acquire</code> is interrupted, the
+                                        <code>finally</code> would give back a permit you never took.</li>
+                                    <li><code>branches.computeIfAbsent(...)</code> on a <code>ConcurrentHashMap</code>
+                                        creates each branch's object exactly once, even when two tasks of the same
+                                        branch start together.</li>
+                                    <li>If <code>peakOpenFiles()</code> is above 4, the <code>release()</code> is
+                                        missing or in the wrong place; if the test hangs, a <code>countDown()</code> is
+                                        missing.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Acceptance checklist</h3>
+                        <div class="check-list" data-task="t4">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t4a"><label
+                                    class="form-check-label" for="t4a"><code>SharedTotalsReportEngineTest</code> passes:
+                                    50 runs equal to the sequential report, peak open files ≤ 4.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t4b"><label
+                                    class="form-check-label" for="t4b"><code>countDown()</code> and
+                                    <code>release()</code> are in <code>finally</code> blocks and <code>await</code> has
+                                    a timeout.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t4c"><label
+                                    class="form-check-label" for="t4c"><code>engine.md</code> shows the failure message
+                                    of the test without <code>synchronized</code>.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t4d"><label
+                                    class="form-check-label" for="t4d"><code>engine.md</code> has the timing table
+                                    (median of 5 after 1 warm-up, CPU and cores) and the answer about sharing versus not
+                                    sharing.</label></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TASK 5 ===================== -->
+                <section class="task card mb-4" id="task5">
+                    <div class="card-header task-header">
+                        <span class="task-number text-bg-danger">5</span>
+                        <h2 class="h4 mb-0">Cause, read and fix a deadlock</h2>
+                        <span class="badge text-bg-danger">Hard</span>
+                        <span class="badge text-bg-light ms-auto">60 min</span>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="h6 text-uppercase text-secondary">Goal</h3>
+                        <p>Head office corrects revenue that was booked at the wrong branch: it moves an amount from one
+                            <code>BranchLedger</code> to another and must lock both. Two clerks moving in opposite
+                            directions deadlock. You cause the deadlock, read it in a thread dump with
+                            <code>jcmd</code>, fix it with a global lock order, and record what changed in this lab.
+                            Slides: <a href="Chapter-05.html#22">22 and 23</a>.</p>
+
+                        <h3 class="h6 text-uppercase text-secondary">Steps</h3>
+                        <ol class="step-list">
+                            <li>Create <code>BranchLedger.java</code>, <code>RevenueCorrections.java</code> (starter,
+                                <code>move</code> still calls <code>moveBroken</code>) and
+                                <code>DeadlockDemo.java</code>. Run <code>mvn -q compile</code>.</li>
+                            <li>Run <code>java -cp target/classes edu.itc.salesreport.engine.DeadlockDemo broken</code>.
+                                After about 4 seconds it prints <code>clerks still running: deadlock?</code> and its
+                                process id (pid). Leave it running.</li>
+                            <li>In a <strong>second terminal</strong> run <code>jcmd</code> (it lists the Java
+                                processes), then
+                                <code>jcmd &lt;pid&gt; Thread.print &gt; lab05/deadlock-dump.txt</code>. Stop the demo
+                                with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
+                            <li>In <code>lab05/deadlock.md</code>: copy the "Found one Java-level deadlock" part and
+                                write, for each clerk thread, its state, the lock it holds, the lock it waits for, and
+                                the source line.</li>
+                            <li>Implement <code>RevenueCorrections.move</code> with a global lock order (the smaller
+                                branch code first). Run <code>DeadlockDemo fixed</code> (it must finish with the sum
+                                <code>2000.00</code>), then create <code>RevenueCorrectionsTest</code> and run
+                                <code>mvn -q test</code>.</li>
+                            <li>Create <code>lab05/guarded-by.md</code>: one table row for <strong>every</strong> shared
+                                changing field of this lab (class, field, guard, why that guard). Start with the rows
+                                below.</li>
+                            <li><strong>Record what changed.</strong> Create <code>lab05/README.md</code> with: a table
+                                of this lab's files (path, task, one-line purpose); the earlier-lab inputs you reused
+                                with their commit or tag (for example <code>lab-04</code>) or "fallback kit"; and a
+                                change-log row (date, who, what). Commit:
+                                <code>git commit -am "lab05: task 5, deadlock fix, guards, README"</code>.</li>
+                        </ol>
+
+                        <h3 class="h6 text-uppercase text-secondary">Starter code</h3>
+                        <p class="file-cap"><code>src/main/java/edu/itc/salesreport/engine/BranchLedger.java</code>
+                            (complete)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import java.math.BigDecimal;
+
+/** Revenue booked for one branch. Guard: the lock of "this". */
+public final class BranchLedger {
+    private final String branch;
+    private BigDecimal revenue;
+
+    public BranchLedger(String branch, BigDecimal revenue) {
+        this.branch = branch;
+        this.revenue = revenue;
+    }
+
+    public String branch() {
+        return branch;
+    }
+
+    public synchronized BigDecimal revenue() {
+        return revenue;
+    }
+
+    public synchronized void add(BigDecimal amount) {
+        revenue = revenue.add(amount);
+    }
+}</code></pre>
+                        <p class="file-cap">
+                            <code>src/main/java/edu/itc/salesreport/engine/RevenueCorrections.java</code></p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import java.math.BigDecimal;
+
+/**
+ * Head office moves revenue that was booked at the wrong branch.
+ * Both ledgers must change together, so we hold both locks.
+ */
+public final class RevenueCorrections {
+
+    /** BROKEN: locks "from" first. Two opposite moves can deadlock. */
+    public static void moveBroken(BranchLedger from, BranchLedger to,
+                                  BigDecimal amount) {
+        synchronized (from) {
+            synchronized (to) {
+                from.add(amount.negate());
+                to.add(amount);
+            }
+        }
+    }
+
+    /** FIXED: always lock the branch with the smaller code first. */
+    public static void move(BranchLedger from, BranchLedger to,
+                            BigDecimal amount) {
+        // TODO: choose "first" and "second" so that first.branch() is
+        //       alphabetically smaller than second.branch()
+        //       (use compareTo), then lock first, then second.
+        //       The two add(...) calls stay the same.
+        moveBroken(from, to, amount);       // replace this line
+    }
+}</code></pre>
+                        <p class="file-cap"><code>src/main/java/edu/itc/salesreport/engine/DeadlockDemo.java</code>
+                            (complete)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import java.math.BigDecimal;
+
+/**
+ * Two head-office clerks correct bookings in opposite directions.
+ * Usage: DeadlockDemo broken|fixed
+ */
+public final class DeadlockDemo {
+    public static void main(String[] args) throws InterruptedException {
+        boolean broken = args.length == 0 || args[0].equals("broken");
+        BranchLedger pnh = new BranchLedger("PNH", new BigDecimal("1000.00"));
+        BranchLedger rep = new BranchLedger("REP", new BigDecimal("1000.00"));
+        BigDecimal amount = new BigDecimal("1.00");
+
+        Thread clerk1 = new Thread(() -&gt; {
+            for (int i = 0; i &lt; 100_000; i++) {
+                if (broken) {
+                    RevenueCorrections.moveBroken(pnh, rep, amount);
+                } else {
+                    RevenueCorrections.move(pnh, rep, amount);
+                }
+            }
+        }, "clerk-PNH-to-REP");
+        Thread clerk2 = new Thread(() -&gt; {
+            for (int i = 0; i &lt; 100_000; i++) {
+                if (broken) {
+                    RevenueCorrections.moveBroken(rep, pnh, amount);
+                } else {
+                    RevenueCorrections.move(rep, pnh, amount);
+                }
+            }
+        }, "clerk-REP-to-PNH");
+
+        System.out.println("pid " + ProcessHandle.current().pid()
+                + ", mode " + (broken ? "broken" : "fixed"));
+        clerk1.start();
+        clerk2.start();
+        clerk1.join(2_000);                // wait at most 2 s each
+        clerk2.join(2_000);
+        if (clerk1.isAlive() || clerk2.isAlive()) {
+            System.out.println("clerks still running: deadlock?");
+            System.out.println("run: jcmd " + ProcessHandle.current().pid()
+                    + " Thread.print    (then press Ctrl+C here)");
+            clerk1.join();                 // waits forever
+        }
+        System.out.println("done: PNH " + pnh.revenue() + ", REP "
+                + rep.revenue() + ", sum "
+                + pnh.revenue().add(rep.revenue()));
+    }
+}</code></pre>
+                        <p class="file-cap">
+                            <code>src/test/java/edu/itc/salesreport/engine/RevenueCorrectionsTest.java</code> (complete)
+                        </p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
+
+class RevenueCorrectionsTest {
+
+    @Test
+    void oppositeMovesFinishAndKeepTheSum() {
+        BranchLedger pnh = new BranchLedger("PNH", new BigDecimal("1000.00"));
+        BranchLedger rep = new BranchLedger("REP", new BigDecimal("1000.00"));
+        BigDecimal one = new BigDecimal("1.00");
+        // fails (instead of hanging forever) if the threads deadlock
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -&gt; {
+            Thread a = new Thread(() -&gt; {
+                for (int i = 0; i &lt; 100_000; i++) {
+                    RevenueCorrections.move(pnh, rep, one);
+                }
+            });
+            Thread b = new Thread(() -&gt; {
+                for (int i = 0; i &lt; 100_000; i++) {
+                    RevenueCorrections.move(rep, pnh, one);
+                }
+            });
+            a.setDaemon(true);   // a deadlocked daemon thread cannot
+            b.setDaemon(true);   // stop the JVM from exiting
+            a.start();
+            b.start();
+            a.join();
+            b.join();
+        });
+        assertEquals(new BigDecimal("2000.00"),
+                pnh.revenue().add(rep.revenue()));
+        assertEquals(new BigDecimal("1000.00"), pnh.revenue());
+    }
+}</code></pre>
+                        <p class="file-cap"><code>lab05/guarded-by.md</code> (start)</p>
+                        <pre><code class="language-markdown">| Class | Field | Guard | Why |
+|-------|-------|-------|-----|
+| SynchronizedRunningTotals | rows, revenue, byCategory | lock of `this` | all three change together in add() |
+| AtomicRunningTotals | rows | LongAdder (atomic) | a counter updated by every row |
+| SharedTotalsReportEngine | peakOpen | AtomicInteger | ... |
+| BranchLedger | revenue | ... | ... |</code></pre>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Expected output</h3>
+                        <pre><code class="language-plaintext">$ java -cp target/classes edu.itc.salesreport.engine.DeadlockDemo broken
+pid 13960, mode broken
+clerks still running: deadlock?
+run: jcmd 13960 Thread.print    (then press Ctrl+C here)
+
+$ jcmd 13960 Thread.print        (second terminal, trimmed)
+"clerk-PNH-to-REP" #35 [24132] prio=5 os_prio=0 cpu=0.00ms elapsed=7.50s ... waiting for monitor entry
+   java.lang.Thread.State: BLOCKED (on object monitor)
+	at edu.itc.salesreport.engine.RevenueCorrections.moveBroken(RevenueCorrections.java:16)
+	- waiting to lock &lt;0x000000062202a728&gt; (a edu.itc.salesreport.engine.BranchLedger)
+	- locked &lt;0x0000000622420880&gt; (a edu.itc.salesreport.engine.BranchLedger)
+...
+Found one Java-level deadlock:
+=============================
+"clerk-PNH-to-REP":
+  waiting to lock monitor 0x0000023e4c31df20 (object 0x000000062202a728, a edu.itc.salesreport.engine.BranchLedger),
+  which is held by "clerk-REP-to-PNH"
+
+"clerk-REP-to-PNH":
+  waiting to lock monitor 0x0000023e239006d0 (object 0x0000000622420880, a edu.itc.salesreport.engine.BranchLedger),
+  which is held by "clerk-PNH-to-REP"
+...
+Found 1 deadlock.
+
+$ java -cp target/classes edu.itc.salesreport.engine.DeadlockDemo fixed
+pid 10956, mode fixed
+done: PNH 1000.00, REP 1000.00, sum 2000.00
+
+$ mvn test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.056 s -- in edu.itc.salesreport.engine.RevenueCorrectionsTest</code></pre>
+                        <p class="small mb-0">With the starter <code>move</code> (still broken) the test does not hang:
+                            it fails after 10 seconds with <code>execution timed out after 10000 ms</code>. That is the
+                            point of <code>assertTimeoutPreemptively</code> and the daemon threads.</p>
+
+                        <p class="mt-3"><a class="hint-btn" data-bs-toggle="collapse" href="#hint5" role="button"><i
+                                    class="bi bi-lightbulb"></i> Show hints</a></p>
+                        <div class="collapse" id="hint5">
+                            <div class="card card-body bg-body-tertiary small">
+                                <ul class="mb-0">
+                                    <li>The deadlock may need a few tries on some machines; on most it appears in the
+                                        first second. Two threads, each 100,000 moves, give it many chances.</li>
+                                    <li>In the dump, the hexadecimal numbers in <code>locked &lt;0x...&gt;</code> and
+                                        <code>waiting to lock &lt;0x...&gt;</code> are object addresses: match them to
+                                        see the cycle.</li>
+                                    <li>The fix:
+                                        <code>BranchLedger first = from, second = to; if (from.branch().compareTo(to.branch()) &gt; 0) { first = to; second = from; }</code>,
+                                        then <code>synchronized (first) { synchronized (second) { ... } }</code>.</li>
+                                    <li>On Windows, if <code>jcmd</code> says "could not find", run both terminals as
+                                        the same user and use the pid printed by the demo.</li>
+                                    <li><code>guarded-by.md</code>: also list the fields of
+                                        <code>SharedBranchTotals</code>, <code>SharedTotalsReportEngine</code>
+                                        (<code>open</code>, <code>peakOpen</code>, <code>openFiles</code>) and, if you
+                                        did the challenge, <code>BoundedBuffer</code>.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Acceptance checklist</h3>
+                        <div class="check-list" data-task="t5">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t5a"><label
+                                    class="form-check-label" for="t5a"><code>lab05/deadlock-dump.txt</code> contains
+                                    "Found one Java-level deadlock", and <code>deadlock.md</code> names the holder and
+                                    the waiter of each lock.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t5b"><label
+                                    class="form-check-label" for="t5b"><code>move</code> uses one global lock order;
+                                    <code>DeadlockDemo fixed</code> finishes and <code>RevenueCorrectionsTest</code>
+                                    passes.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t5c"><label
+                                    class="form-check-label" for="t5c"><code>guarded-by.md</code> has a row for every
+                                    shared changing field of the lab.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="t5d"><label
+                                    class="form-check-label" for="t5d"><code>lab05/README.md</code> lists the files, the
+                                    reused inputs and a change-log row.</label></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== CHALLENGE ===================== -->
+                <section class="task card mb-4 border-warning" id="challenge">
+                    <div class="card-header task-header">
+                        <span class="task-number text-bg-warning">★</span>
+                        <h2 class="h4 mb-0">Challenge: your own blocking queue</h2>
+                        <span class="badge text-bg-dark">Extra credit</span>
+                        <span class="badge text-bg-light ms-auto">60 to 90 min</span>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="h6 text-uppercase text-secondary">Goal</h3>
+                        <p>Write the queue that Lab-04's producer-consumer used, yourself: a <code>BoundedBuffer</code>
+                            with <code>wait</code>/<code>notifyAll</code>. Test it with 4 producers and 4 consumers,
+                            then use it instead of <code>ArrayBlockingQueue</code> in your Lab-04 producer-consumer
+                            engine. Slides: <a href="Chapter-05.html#13">13 and 14</a>.</p>
+                        <h3 class="h6 text-uppercase text-secondary">Steps</h3>
+                        <ol class="step-list">
+                            <li>Create <code>BoundedBuffer.java</code> from the starter and do the four TODOs. Use
+                                <code>while</code>, not <code>if</code>, around <code>wait()</code>.</li>
+                            <li>Create <code>BoundedBufferTest.java</code> (given in full) and run
+                                <code>mvn -q test</code>: the test repeats 10 times and every number sent must arrive
+                                exactly once.</li>
+                            <li>Replace the <code>ArrayBlockingQueue</code> in your Lab-04 producer-consumer engine with
+                                <code>BoundedBuffer</code> (keep the poison pill). Show that its report still equals
+                                <code>SequentialReportEngine</code> (add a test).</li>
+                            <li>Write a second version, <code>ConditionBuffer</code>, with a <code>ReentrantLock</code>
+                                and two <code>Condition</code>s, <code>notFull</code> and <code>notEmpty</code> (slide
+                                14), and run the same test on it.</li>
+                            <li>In <code>lab05/challenge.md</code>, explain in your own words: why <code>while</code>
+                                and not <code>if</code>; why <code>notifyAll</code> and not <code>notify</code> in the
+                                first version; why <code>signal</code> is enough in the second version.</li>
+                            <li>Optional: compare the speed of <code>ArrayBlockingQueue</code>,
+                                <code>BoundedBuffer</code> and <code>ConditionBuffer</code> with JMH
+                                (<code>org.openjdk.jmh:jmh-core:1.37</code> and the annotation processor
+                                <code>jmh-generator-annprocess:1.37</code>) or with the timing method of Task 3 (1
+                                warm-up, 5 runs, median).</li>
+                        </ol>
+                        <h3 class="h6 text-uppercase text-secondary">Starter code</h3>
+                        <p class="file-cap"><code>src/main/java/edu/itc/salesreport/engine/BoundedBuffer.java</code></p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * A small blocking queue built with wait/notifyAll (challenge).
+ * Guard: "items" is only used while holding the lock of "this".
+ */
+public final class BoundedBuffer&lt;T&gt; {
+    private final Deque&lt;T&gt; items = new ArrayDeque&lt;&gt;();
+    private final int capacity;
+
+    public BoundedBuffer(int capacity) {
+        this.capacity = capacity;
+    }
+
+    public synchronized void put(T item) throws InterruptedException {
+        // TODO 1: while the buffer is full, wait()
+        // TODO 2: add the item at the end, then notifyAll()
+    }
+
+    public synchronized T take() throws InterruptedException {
+        // TODO 3: while the buffer is empty, wait()
+        // TODO 4: remove the first item, notifyAll(), return the item
+        return null;
+    }
+}</code></pre>
+                        <p class="file-cap"><code>src/test/java/edu/itc/salesreport/engine/BoundedBufferTest.java</code>
+                            (complete)</p>
+                        <pre><code class="language-java">package edu.itc.salesreport.engine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.RepeatedTest;
+
+class BoundedBufferTest {
+    static final int PRODUCERS = 4;
+    static final int CONSUMERS = 4;
+    static final int ITEMS = 25_000;          // per producer
+    static final long POISON = -1L;
+
+    @RepeatedTest(10)
+    void everyItemArrivesExactlyOnce() {
+        BoundedBuffer&lt;Long&gt; buffer = new BoundedBuffer&lt;&gt;(16);
+        AtomicLong received = new AtomicLong();
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -&gt; {
+            List&lt;Thread&gt; threads = new ArrayList&lt;&gt;();
+            for (int p = 0; p &lt; PRODUCERS; p++) {
+                threads.add(Thread.ofPlatform().start(() -&gt; {
+                    try {
+                        for (long i = 1; i &lt;= ITEMS; i++) {
+                            buffer.put(i);
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+            }
+            List&lt;Thread&gt; consumers = new ArrayList&lt;&gt;();
+            for (int c = 0; c &lt; CONSUMERS; c++) {
+                consumers.add(Thread.ofPlatform().start(() -&gt; {
+                    try {
+                        for (Long x = buffer.take(); x != POISON;
+                                x = buffer.take()) {
+                            received.addAndGet(x);
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+            }
+            for (Thread t : threads) {
+                t.join();
+            }
+            for (int c = 0; c &lt; CONSUMERS; c++) {
+                buffer.put(POISON);          // one poison pill each
+            }
+            for (Thread t : consumers) {
+                t.join();
+            }
+        });
+        long perProducer = (long) ITEMS * (ITEMS + 1) / 2;
+        assertEquals(PRODUCERS * perProducer, received.get());
+    }
+}</code></pre>
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Expected output</h3>
+                        <pre><code class="language-plaintext">$ mvn test
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.306 s -- in edu.itc.salesreport.engine.BoundedBufferTest</code></pre>
+                        <p class="mt-3"><a class="hint-btn" data-bs-toggle="collapse" href="#hintC" role="button"><i
+                                    class="bi bi-lightbulb"></i> Show hints</a></p>
+                        <div class="collapse" id="hintC">
+                            <div class="card card-body bg-body-tertiary small">
+                                <ul class="mb-0">
+                                    <li><code>put</code>: <code>while (items.size() == capacity) { wait(); }</code>,
+                                        then <code>items.addLast(item); notifyAll();</code>.</li>
+                                    <li>With one wait set, producers and consumers wait in the same place.
+                                        <code>notify()</code> could wake a producer when a consumer was needed, and
+                                        everybody could end up waiting. <code>notifyAll()</code> avoids that.</li>
+                                    <li>With the starter, the test fails at once (<code>take</code> returns
+                                        <code>null</code>); a hang means a missing <code>notifyAll</code>, and
+                                        <code>assertTimeoutPreemptively</code> stops it after 20 seconds.</li>
+                                    <li>For <code>ConditionBuffer</code>, copy <code>RowBuffer</code> from slide 14 and
+                                        make it generic (<code>&lt;T&gt;</code>).</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <h3 class="h6 text-uppercase text-secondary mt-3">Acceptance checklist</h3>
+                        <div class="check-list" data-task="tc">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="tca"><label
+                                    class="form-check-label" for="tca"><code>BoundedBuffer</code> passes
+                                    <code>BoundedBufferTest</code> 10 times out of 10.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="tcb"><label
+                                    class="form-check-label" for="tcb">The Lab-04 producer-consumer engine uses
+                                    <code>BoundedBuffer</code> and a test shows it still equals the sequential
+                                    report.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="tcc"><label
+                                    class="form-check-label" for="tcc"><code>ConditionBuffer</code> (two conditions)
+                                    passes the same test.</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="tcd"><label
+                                    class="form-check-label" for="tcd"><code>lab05/challenge.md</code> answers the three
+                                    "why" questions (and shows the optional speed table if you made one).</label></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== RUBRIC ===================== -->
+                <section class="task card mb-4" id="rubric">
+                    <div class="card-header">
+                        <h2 class="h4 mb-0"><i class="bi bi-clipboard-check"></i> Grading rubric</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead class="table-active">
+                                    <tr>
+                                        <th>Component</th>
+                                        <th>Points</th>
+                                        <th>Full marks when…</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Task 1 · See the lost update</td>
+                                        <td>10</td>
+                                        <td>Four runs recorded with the CPU line; correct T1 | T2 timeline; clear
+                                            explanation.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Task 2 · Fix it with <code>synchronized</code></td>
+                                        <td>15</td>
+                                        <td>0 wrong runs, test passes 50 runs; both experiments done and explained.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Task 3 · Fix it with atomics</td>
+                                        <td>20</td>
+                                        <td>No lock, <code>merge</code> used, tests pass; the get + put trap explained;
+                                            honest timing table with a correct "contention" explanation.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Task 4 · Shared engine, latch, semaphore</td>
+                                        <td>25</td>
+                                        <td>Stress test passes (50 runs equal to the sequential report, peak open files
+                                            ≤ 4); the test shown to fail without the lock; timing table and the sharing
+                                            answer.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Task 5 · Deadlock, guards, README</td>
+                                        <td>20</td>
+                                        <td>Dump read correctly; ordered <code>move</code> with a passing test; complete
+                                            <code>guarded-by.md</code>; README with files, inputs and change log.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Code and Git quality</td>
+                                        <td>10</td>
+                                        <td>Short critical sections,
+                                            <code>unlock</code>/<code>release</code>/<code>countDown</code> in
+                                            <code>finally</code>, timeouts on waits, readable commits by both partners.
+                                        </td>
+                                    </tr>
+                                    <tr class="table-warning">
+                                        <td>★ Challenge (extra credit)</td>
+                                        <td>+20</td>
+                                        <td><code>BoundedBuffer</code> and <code>ConditionBuffer</code> pass the test,
+                                            used in the Lab-04 engine, three answers written.</td>
+                                    </tr>
+                                    <tr class="fw-semibold">
+                                        <td>Total</td>
+                                        <td>100 (+20)</td>
+                                        <td></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="alert alert-danger small mb-0"><strong>Automatic deductions:</strong> −10 if a class
+                            you call "fixed" (<code>SynchronizedRunningTotals</code>, <code>AtomicRunningTotals</code>,
+                            <code>SharedBranchTotals</code>) gives a wrong result in the grader's stress run · −10 if
+                            <code>SharedTotalsReportEngine</code> differs from <code>SequentialReportEngine</code> · −10
+                            if the fixed <code>move</code> can still deadlock · −5 per shared changing field missing
+                            from <code>guarded-by.md</code> (at most −15) · −5 for an <code>unlock()</code>,
+                            <code>release()</code> or <code>countDown()</code> that is not in a <code>finally</code>
+                            block · −5 for a timing claim based on a single run (no warm-up, no median) · −5 for
+                            <code>Thread.sleep</code> used to wait for another thread to finish (sleeping to
+                            <em>simulate work</em> is fine).</div>
+                    </div>
+                </section>
+
+                <!-- ===================== SUBMISSION ===================== -->
+                <section class="task card mb-5" id="submission">
+                    <div class="card-header">
+                        <h2 class="h4 mb-0"><i class="bi bi-cloud-upload"></i> Submission</h2>
+                    </div>
+                    <div class="card-body">
+                        <ol class="step-list">
+                            <li>Repository layout:
+                                <pre><code class="language-plaintext">sales-report/
+├── pom.xml
+├── .gitignore                 # contains data/ and target/
+├── src/main/java/edu/itc/salesreport/{model,ingest,engine}/...
+├── src/test/java/edu/itc/salesreport/engine/...
+└── lab05/                     # lost-update.md, fixes.md, engine.md,
+                               # deadlock-dump.txt, deadlock.md,
+                               # guarded-by.md, README.md, (challenge.md)</code></pre>
+                            </li>
+                            <li>Self-check from a fresh clone: <code>mvn -q verify</code> must pass (all tests green,
+                                each test class under 30 seconds). Then run
+                                <code>java -cp target/classes edu.itc.salesreport.engine.LostUpdateExperiment sync 20 8 50</code>
+                                and <code>... atomic 20 8 50</code>: both must print <code>0 wrong</code>.</li>
+                            <li>Push the branch <code>lab-05</code>, add the tag <code>lab-05</code>, and open a pull
+                                request titled <code>Lab-05 – &lt;team name&gt;</code>. In the description write three
+                                numbers: wrong runs of the unsafe totals with 8 threads, the median time of
+                                <code>SharedTotalsReportEngine</code>, and the peak open files.</li>
+                        </ol>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <a class="btn btn-outline-primary" href="Chapter-05.html"><i class="bi bi-easel"></i> Back
+                                to Chapter 05 slides</a>
+                            <a class="btn btn-outline-secondary" href="Chapter-05.html#28"><i
+                                    class="bi bi-patch-question"></i> Retake the chapter quiz</a>
+                            <a class="btn btn-outline-secondary"
+                                href="../04-MultithreadedDesignStructures/Lab-04.html"><i
+                                    class="bi bi-arrow-left-short"></i> Lab-04</a>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/kotlin.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/protobuf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/dockerfile.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/groovy.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/scala.min.js"></script>
+    <script>
+        (function () {
+            'use strict';
+            const KEY = 'sec-lab05-checklist';   // unique per lab
+
+            /* Theme (shared key with the chapter decks) */
+            const root = document.documentElement;
+            try { const saved = localStorage.getItem('se-theme') || localStorage.getItem('ch01-theme'); if (saved) root.setAttribute('data-bs-theme', saved); } catch (e) { }
+            function renderMermaid() {
+                if (!document.querySelector('.mermaid')) return;
+                const dark = root.getAttribute('data-bs-theme') === 'dark';
+                const run = () => { mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', securityLevel: 'loose' }); mermaid.run({ querySelector: '.mermaid' }); };
+                if (window.mermaid) { run(); return; }
+                const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js'; s.onload = run; document.head.appendChild(s);
+            }
+            document.querySelectorAll('.mermaid').forEach(m => { m.dataset.src = m.textContent; });
+            renderMermaid();
+            document.getElementById('btnTheme').addEventListener('click', () => {
+                const t = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-bs-theme', t);
+                try { localStorage.setItem('se-theme', t); localStorage.setItem('ch01-theme', t); } catch (e) { }
+                document.querySelectorAll('.mermaid').forEach(m => { m.removeAttribute('data-processed'); m.textContent = m.dataset.src; });
+                renderMermaid();
+            });
+
+            /* Highlight + copy buttons */
+            hljs.highlightAll();
+            document.querySelectorAll('pre > code').forEach(code => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-secondary copy-btn';
+                btn.textContent = 'Copy';
+                btn.addEventListener('click', async () => {
+                    try { await navigator.clipboard.writeText(code.innerText); btn.textContent = 'Copied!'; }
+                    catch (e) { btn.textContent = 'Failed'; }
+                    setTimeout(() => btn.textContent = 'Copy', 1200);
+                });
+                code.parentElement.appendChild(btn);
+            });
+
+            /* Checklist persistence + progress */
+            const boxes = Array.from(document.querySelectorAll('.check-list input[type=checkbox]'));
+            let state = {};
+            try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
+            boxes.forEach(b => { b.checked = !!state[b.id]; });
+            const bar = document.getElementById('progressBar'), txt = document.getElementById('progressText');
+            function updateProgress() {
+                const done = boxes.filter(b => b.checked).length;
+                bar.style.width = (done / boxes.length * 100) + '%';
+                txt.textContent = done + ' / ' + boxes.length;
+            }
+            boxes.forEach(b => b.addEventListener('change', () => {
+                state[b.id] = b.checked;
+                try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { }
+                updateProgress();
+            }));
+            document.getElementById('resetProgress').addEventListener('click', () => {
+                if (!confirm('Clear all ticked checklist items?')) return;
+                boxes.forEach(b => b.checked = false);
+                state = {};
+                try { localStorage.removeItem(KEY); } catch (e) { }
+                updateProgress();
+            });
+            updateProgress();
+
+            /* Sidebar scroll-spy */
+            const links = Array.from(document.querySelectorAll('#sideNav .nav-link'));
+            const sections = links.map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(en => {
+                    if (en.isIntersecting) links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + en.target.id));
+                });
+            }, { rootMargin: '-40% 0px -55% 0px' });
+            sections.forEach(s => observer.observe(s));
+        })();
+    </script>
+
+    <script data-gic="hidden-labs">
+        (function () {
+            var cfg = { "base": "/courses/software-engineering-concepts/", "folders": ["01-IntroductionToSoftwareEngineeringConcepts", "02-ModelViewController", "03-ModelViewViewModel", "04-MultithreadedDesignStructures", "05-ThreadCommunicationAndSynchronization", "06-Multitasking", "07-InterprocessCommunication", "08-CaseStudyMonthlySalesReport", "09-MicroservicesDesignPattern", "10-ScalingMicroservices", "11-BuildEngineering", "12-MultiLanguageIntegration", "13-DomainSpecificLanguages"], "open": ["/courses/software-engineering-concepts/01-IntroductionToSoftwareEngineeringConcepts/Lab-01.html", "/courses/software-engineering-concepts/02-ModelViewController/Lab-02.html", "/courses/software-engineering-concepts/03-ModelViewViewModel/Lab-03.html", "/courses/software-engineering-concepts/04-MultithreadedDesignStructures/Lab-04.html", "/courses/software-engineering-concepts/05-ThreadCommunicationAndSynchronization/Lab-05.html"], "hidden": ["/courses/software-engineering-concepts/06-Multitasking/Lab-06.html", "/courses/software-engineering-concepts/07-InterprocessCommunication/Lab-07.html", "/courses/software-engineering-concepts/08-CaseStudyMonthlySalesReport/Lab-08.html", "/courses/software-engineering-concepts/09-MicroservicesDesignPattern/Lab-09.html", "/courses/software-engineering-concepts/10-ScalingMicroservices/Lab-10.html", "/courses/software-engineering-concepts/11-BuildEngineering/Lab-11.html", "/courses/software-engineering-concepts/12-MultiLanguageIntegration/Lab-12.html", "/courses/software-engineering-concepts/13-DomainSpecificLanguages/Lab-13.html"] };
+            var LAB = /^(lab|labs|practical|exercises?|tp)(?:[-_ .]?\d+)?(?:[-_ .].*)?$/i;
+            var lower = function (s) { return String(s).toLowerCase(); };
+            var base = lower(cfg.base), folders = {}, openFolders = {}, hidden = {};
+            cfg.folders.forEach(function (f) { folders[lower(f)] = true; });
+            cfg.open.forEach(function (p) { openFolders[lower(p).substring(base.length).split('/')[0]] = true; });
+            cfg.hidden.forEach(function (p) { hidden[lower(p)] = true; });
+
+            function hiddenLab(href) {
+                var u;
+                try { u = new URL(href, location.href); } catch (e) { return false; }
+                if (u.origin !== location.origin) { return false; }
+                var p = u.pathname;
+                try { p = decodeURIComponent(p); } catch (e) { /* keep it encoded */ }
+                p = lower(p);
+                if (hidden[p]) { return true; }
+                if (p.indexOf(base) !== 0) { return false; }
+                var parts = p.substring(base.length).split('/');
+                return parts.length > 1 && folders[parts[0]] === true && !openFolders[parts[0]] && LAB.test(parts[1]);
+            }
+
+            function gone(el) {
+                el.style.setProperty('display', 'none', 'important');
+                el.setAttribute('aria-hidden', 'true');
+                el.setAttribute('data-lab-hidden', '');
+            }
+
+            function onlyHidden(el) {
+                for (var n = el.firstChild; n; n = n.nextSibling) {
+                    if (n.nodeType === 3 && n.textContent.trim() !== '') { return false; }
+                    if (n.nodeType === 1 && !n.hasAttribute('data-lab-hidden')) { return false; }
+                }
+                return true;
+            }
+
+            function hide(a) {
+                var parent = a.parentElement;
+                if (parent && parent.tagName === 'TD') {
+                    var span = document.createElement('span');
+                    span.textContent = a.textContent;
+                    span.setAttribute('data-lab-text', '');
+                    parent.replaceChild(span, a);
+                    return;
+                }
+                gone(a);
+                a.setAttribute('tabindex', '-1');
+                if (parent && parent !== document.body && onlyHidden(parent)
+                    && (parent.tagName === 'LI' || /(^|\s)(btn-group|btn-toolbar|d-flex|d-grid|d-inline-flex)(\s|$)/.test(parent.className))) {
+                    gone(parent);
+                }
+            }
+
+            function scan(node) {
+                if (!node || node.nodeType !== 1) { return; }
+                var links = node.tagName === 'A' ? [node] : node.querySelectorAll('a[href]');
+                for (var i = 0; i < links.length; i++) {
+                    var a = links[i];
+                    if (a.hasAttribute('href') && !a.hasAttribute('data-lab-hidden') && hiddenLab(a.getAttribute('href'))) {
+                        hide(a);
+                    }
+                }
+            }
+
+            scan(document.documentElement);
+            new MutationObserver(function (mutations) {
+                mutations.forEach(function (m) {
+                    if (m.type === 'attributes') { scan(m.target); } else { m.addedNodes.forEach(scan); }
+                });
+            }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
+        })();
+    </script>
+
+    <style data-gic="lab-bar">
+        body {
+            padding-bottom: 5.5rem !important
+        }
+
+        @media (max-width:575.98px) {
+            body {
+                padding-bottom: 9rem !important
+            }
+        }
+
+        .gic-lab-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1040;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .5rem 1rem;
+            margin: 0;
+            padding: .6rem 1rem;
+            background: #111827;
+            color: #f9fafb;
+            border-top: 3px solid #0d6efd;
+            font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Khmer", "Khmer OS", sans-serif;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, .3);
+            text-align: left
+        }
+
+        .gic-lab-bar__info {
+            flex: 1 1 16rem;
+            min-width: 0
+        }
+
+        .gic-lab-bar__title {
+            display: block;
+            font-weight: 600;
+            overflow-wrap: anywhere
+        }
+
+        .gic-lab-bar__meta {
+            display: block;
+            color: #d1d5db;
+            font-size: 13px
+        }
+
+        .gic-lab-bar__status {
+            display: inline-block;
+            margin-right: .5rem;
+            padding: .05rem .5rem;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600
+        }
+
+        .gic-lab-bar__btn {
+            display: inline-block;
+            padding: .45rem .9rem;
+            border-radius: .375rem;
+            background: #0b5ed7;
+            color: #fff !important;
+            font-weight: 600;
+            text-decoration: none !important;
+            white-space: nowrap
+        }
+
+        .gic-lab-bar__btn:hover {
+            background: #0a58ca
+        }
+
+        .gic-lab-bar__btn:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 2px
+        }
+
+        @media print {
+            .gic-lab-bar {
+                display: none
+            }
+
+            body {
+                padding-bottom: 0 !important
+            }
+        }
+    </style>
+    <aside class="gic-lab-bar" data-gic="lab-bar" data-role="student" lang="en" aria-label="Lab assignment">
+        <div class="gic-lab-bar__info"><span class="gic-lab-bar__title">Lab 05 · Threads communication and
+                synchronization</span><span class="gic-lab-bar__meta"><span class="gic-lab-bar__status"
+                    data-status="NOT_SUBMITTED" style="background:#e5e7eb;color:#111827">Not submitted</span>Deadline:
+                <time datetime="2026-12-10T23:59+07:00">Dec 10, 2026, 11:59 PM</time></span></div><a
+            class="gic-lab-bar__btn" href="/me/courses/labs/43">Submit your work</a>
+    </aside>
+</body>
+
+</html>
