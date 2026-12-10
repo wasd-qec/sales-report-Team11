@@ -33,6 +33,11 @@
 | `lab05/deadlock.md` | Task 5 | Deadlock excerpt, thread/lock analysis, and global-order fix |
 | `lab05/guarded-by.md` | Task 5 | Guard documentation table for every shared changing field in Lab-05 |
 | `lab05/README.md` | Task 5 | Lab-05 deliverable index, reused inputs, and change log |
+| `src/main/java/edu/itc/salesreport/engine/BoundedBuffer.java` | Challenge | Generic bounded blocking queue built with `synchronized`, `wait`, and `notifyAll` |
+| `src/main/java/edu/itc/salesreport/engine/ConditionBuffer.java` | Challenge | Generic bounded blocking queue built with `ReentrantLock` and two `Condition`s |
+| `src/main/java/edu/itc/salesreport/engine/ProducerConsumerReportEngine.java` | Challenge | Producer-consumer `ReportEngine` using `BoundedBuffer` and poison pills |
+| `src/test/java/edu/itc/salesreport/engine/BoundedBufferTest.java` | Challenge | 10x repeated multi-producer/consumer tests for both queues and engine parity check |
+| `lab05/challenge.md` | Challenge | Answers to `while` vs `if`, `notifyAll` vs `notify`, and `Condition.signal` |
 
 ---
 
@@ -53,7 +58,8 @@
 | 2026-12-10 | Team 11 | **Task 2**: Implemented `SynchronizedRunningTotals` and `RunningTotalsTest`; verified wrong-lock and `volatile` failure experiments in `lab05/fixes.md` (`568f2d6`). |
 | 2026-12-10 | Team 11 | **Task 3**: Implemented `AtomicRunningTotals` and `TotalsTiming`; demonstrated `ConcurrentHashMap` `getOrDefault`+`put` race, fixed with `merge`, and analyzed contention (`6cf6e5f`). |
 | 2026-12-10 | Team 11 | **Task 4**: Implemented `SharedBranchTotals`, `SharedTotalsReportEngine` (`CountDownLatch` + `Semaphore`), `SharedTotalsReportEngineTest`, and `EngineTiming`; verified 50 runs (`peakOpenFiles = 4`) and documented `lab05/engine.md` (`12e1c59`). |
-| 2026-12-10 | Team 11 | **Task 5**: Implemented `BranchLedger`, `RevenueCorrections`, `DeadlockDemo`, and `RevenueCorrectionsTest`; captured `jcmd` deadlock dump, fixed with global branch-code lock ordering, and wrote `deadlock.md`, `guarded-by.md`, and `README.md`. |
+| 2026-12-10 | Team 11 | **Task 5**: Implemented `BranchLedger`, `RevenueCorrections`, `DeadlockDemo`, and `RevenueCorrectionsTest`; captured `jcmd` deadlock dump, fixed with global branch-code lock ordering, and wrote `deadlock.md`, `guarded-by.md`, and `README.md` (`ee5e45e`). |
+| 2026-12-10 | Team 11 | **Challenge**: Implemented `BoundedBuffer`, `ConditionBuffer`, `ProducerConsumerReportEngine`, `BoundedBufferTest`, and `lab05/challenge.md`; updated `guarded-by.md` and `README.md`. |
 
 ---
 
